@@ -1,0 +1,22 @@
+---
+title: "Test1"
+format: html
+---
+
+```{r}
+library(tidyverse)
+education <- read_csv("https://mac-stat.github.io/data/sat.csv")
+
+# left: misleading 2-variable plot
+ggplot(education, aes(x = expend, y = sat)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Spending per student ($1,000s)", y = "Average SAT score")
+
+# right: add the 3rd variable
+ggplot(education, aes(x = expend, y = sat, color = fracCat)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Spending per student ($1,000s)", y = "Average SAT score",
+       color = "% taking SAT")
+```
