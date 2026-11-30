@@ -1,0 +1,45 @@
+---
+title: "TidyTuesday 2026-04-28: US Agricultural Tariffs"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-28/"
+tariffs <- read_csv(paste0(base_url, "tariff_agricultural.csv"))
+```
+
+## Data and question
+
+US tariff schedule rates for agricultural products by trade agreement, from the USITC [DataWeb](https://dataweb.usitc.gov/tariff/annual). Each row is a tariff line (`hts8`) under an agreement over a date range, with an ad valorem rate (a percentage of value) and a specific rate (dollars per unit). How much of the tariff schedule is duty free, depending on the trade agreement?
+
+I keep the rows in effect on January 1, 2026 with both rate columns present, and call a row duty free if both rates are zero. "mfn" is the standard (most favored nation) rate and "col2" is the rate for countries without normal trade relations.
+
+```{r}
+current <- tariffs |>
+  filter(begin_effective_date <= ymd("2026-01-01"),
+         end_effective_date >= ymd("2026-01-01")) |>
+  drop_na(ad_val_rate, specific_rate) |>
+  mutate(duty_free = ad_val_rate == 0 & specific_rate == 0)
+
+nrow(current)
+```
+
+## Duty-free share by agreement
+
+```{r}
+#| fig-cap: "Bar chart of the share of tariff rows that are duty free under each trade agreement in effect on January 1, 2026."
+#| fig-alt: "Horizontal bar chart sorted by duty-free share. USMCA+ has 0 percent, DR-CAFTA+ 2 percent, col2 about 6 percent and mfn about 16 percent, while most free trade agreements such as Korea, Panama, Australia and Colombia are at 86 to 88 percent or higher, and Mexico, Chile, Singapore and USMCA are at 100 percent."
+current |>
+  group_by(agreement) |>
+  summarize(duty_free_share = mean(duty_free)) |>
+  ggplot(aes(x = duty_free_share, y = fct_reorder(agreement, duty_free_share))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of tariff rows that are duty free", y = "Agreement",
+       title = "Free trade agreements are mostly duty free")
+```
+
+## What I found
+
+On January 1, 2026, the standard (mfn) schedule has only about 16% of its rows duty free, and the col2 schedule only about 6%. Under free trade agreements nearly everything is duty free: 100% for USMCA, Mexico, Chile, Singapore, Bahrain, ATPA and CBI, and 86% to 99% for Korea, Panama, Australia, Colombia, Morocco, Peru, Oman, DR-CAFTA and Jordan. The exceptions are the restricted versions "usmca+" (0%) and "dr_cafta_plus" (2%), which presumably cover products with limits, and Japan (about 38%), which covers only 48 tariff lines. Because I count rows (a line can have several rows) and ignore how much trade each line has, this says how much of the schedule is free, not how much trade is.

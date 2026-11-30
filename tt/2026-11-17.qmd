@@ -1,0 +1,61 @@
+---
+title: "TidyTuesday 2026-11-17: Cholesterol and Mortality in US Adults"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+chol <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-11-17/cholesterol_mortality.csv")
+```
+
+## Data and question
+
+52,678 US adults from ten NHANES cycles (1999 to 2018) linked to death records, with 7,643 deaths during follow-up. A Korean study found a U-shaped link between total cholesterol and death. Does the NHANES data show the same shape, and what about HDL?
+
+This is a first look and not a proper analysis. I ignore the survey weights, strata and follow-up time, and people who are older have higher cholesterol and also die more often, so I restrict to ages 40 to 59 to reduce (not remove) that confounding.
+
+```{r}
+chol |>
+  summarize(adults = n(), deaths = sum(died), median_age = median(age),
+            share_with_ldl = mean(!is.na(ldl)))
+```
+
+## Mortality by total cholesterol (ages 40 to 59)
+
+```{r}
+#| fig-cap: "Line chart of the share of adults aged 40 to 59 who died during follow-up, by total cholesterol group (mg/dL)."
+#| fig-alt: "A U-shaped curve. About 11 percent of adults with total cholesterol under 140 died, falling to a minimum of about 6 percent at 200 to 220, and rising again to about 11 percent for 280 and above."
+chol |>
+  filter(age >= 40, age < 60, !is.na(total_chol)) |>
+  mutate(group = cut(total_chol, breaks = c(0, seq(140, 280, by = 20), Inf), right = FALSE)) |>
+  group_by(group) |>
+  summarize(adults = n(), died = mean(died), .groups = "drop") |>
+  ggplot(aes(x = group, y = died, group = 1)) +
+  geom_line() +
+  geom_point(aes(size = adults)) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Total cholesterol (mg/dL)", y = "Share who died during follow-up", size = "Adults",
+       title = "Mortality and total cholesterol, ages 40 to 59")
+```
+
+## Mortality by HDL (ages 40 to 59)
+
+```{r}
+#| fig-cap: "Line chart of the share of adults aged 40 to 59 who died during follow-up, by HDL cholesterol group (mg/dL)."
+#| fig-alt: "A U-shaped curve. About 13 percent of adults with HDL under 30 died, falling to about 5.5 percent at 50 to 60, then rising slightly to about 8.6 percent for HDL of 80 and above."
+chol |>
+  filter(age >= 40, age < 60, !is.na(hdl)) |>
+  mutate(group = cut(hdl, breaks = c(0, 30, 40, 50, 60, 70, 80, Inf), right = FALSE)) |>
+  group_by(group) |>
+  summarize(adults = n(), died = mean(died), .groups = "drop") |>
+  ggplot(aes(x = group, y = died, group = 1)) +
+  geom_line() +
+  geom_point(aes(size = adults)) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "HDL (mg/dL)", y = "Share who died during follow-up", size = "Adults",
+       title = "Mortality and HDL, ages 40 to 59")
+```
+
+## What I found
+
+For adults aged 40 to 59, the crude death rate is lowest for total cholesterol of 200 to 220 mg/dL (about 5.8%) and higher at both ends: about 11.4% below 140 and about 11.0% at 280 and above, so there is a U shape. HDL looks similar: about 12.9% of people with HDL under 30 died, which falls to about 5.5% at 50 to 60 and rises to about 8.6% at 80 and above. The pattern for HDL matches the 2025 study of the same data mentioned in the TidyTuesday description. Using everyone (not just 40 to 59) the curve is shallower and the low point moves to 160 to 180, which shows how much age matters. Important limits: these are raw percentages (no survey weights, no adjustment for age within the group, sex, smoking or illness), follow-up time differs between people, and people with a serious illness may have low cholesterol because they're sick, so a U shape doesn't show that cholesterol causes death. LDL is only available for about 47% of people (it comes from a fasting subsample), so I stick to total cholesterol and HDL.

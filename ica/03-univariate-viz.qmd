@@ -293,7 +293,11 @@ ggplot(hikes, aes(x = elevation)) +
 
 ```{r}
 # Write your code here
+ggplot(hikes, aes(x = elevation)) +
+  geom_density(color = "blue")
 
+ggplot(hikes, aes(x = elevation)) +
+  geom_density(fill = "orange")
 ```
 
 - Examine the density plot. How does it compare to the histogram? What does it tell you about the *typical* elevation, *variability / range* in elevations, and *shape* of the distribution of *elevations* within this range?

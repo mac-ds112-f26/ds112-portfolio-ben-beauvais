@@ -1,0 +1,67 @@
+---
+title: "TidyTuesday 2026-09-29: Health Facilities in Urban Centres"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+health <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-09-29/health.csv")
+```
+
+## Data and question
+
+Hospital and pharmacy counts for 11,422 urban centres from the Global Human Settlement Urban Centre Database (JRC). The columns have coded names, so I rename the ones I use: `HL_FPC_HOS_2025` is hospitals per capita, `HL_FPC_PHA_2025` is pharmacies per capita, `GC_DEV_WIG_2025` is the World Bank income group.
+
+Do higher-income urban centres have more hospitals per person, and do hospitals and pharmacies go together?
+
+```{r}
+health <- health |>
+  rename(city = GC_UCN_MAI_2025, country = GC_CNT_GAD_2025, income = GC_DEV_WIG_2025,
+         region = GC_DEV_USR_2025, population = GC_POP_TOT_2025,
+         hospitals = HL_FCL_HOS_2024, hospitals_per_capita = HL_FPC_HOS_2025,
+         pharmacies_per_capita = HL_FPC_PHA_2025) |>
+  mutate(hospitals_per_100k = hospitals_per_capita * 1e5,
+         pharmacies_per_100k = pharmacies_per_capita * 1e5)
+```
+
+Before comparing anything I check how much of the data is missing, because a missing hospital value probably means none were recorded in the source data, not that there are none.
+
+```{r}
+health |>
+  group_by(income) |>
+  summarize(urban_centres = n(), share_with_hospital_data = mean(!is.na(hospitals)))
+```
+
+## Hospitals per 100,000 people by income group
+
+```{r}
+#| fig-cap: "Boxplots of hospitals per 100,000 people (log scale) in urban centres with at least one recorded hospital, by income group."
+#| fig-alt: "Four boxplots on a log axis. High-income urban centres have the highest median, about 4.8 hospitals per 100,000 people, then upper middle income at 3.7, lower middle at 3.0 and low income at 2.4, with a lot of overlap."
+health |>
+  filter(!is.na(hospitals_per_100k), !is.na(income)) |>
+  mutate(income = fct_relevel(income, "Low income", "Lower Middle", "Upper Middle", "High income")) |>
+  ggplot(aes(x = hospitals_per_100k, y = income)) +
+  geom_boxplot() +
+  scale_x_log10() +
+  labs(x = "Hospitals per 100,000 people (log scale)", y = NULL,
+       title = "Hospitals per capita by income group")
+```
+
+## Do hospitals and pharmacies go together?
+
+```{r}
+#| fig-cap: "Scatterplot of pharmacies per 100,000 people against hospitals per 100,000 people (both log scale) for urban centres with both recorded."
+#| fig-alt: "A cloud of points with a weak positive trend: urban centres with more hospitals per person tend to have somewhat more pharmacies per person, but there is a lot of scatter."
+health |>
+  filter(!is.na(hospitals_per_100k), !is.na(pharmacies_per_100k)) |>
+  ggplot(aes(x = hospitals_per_100k, y = pharmacies_per_100k)) +
+  geom_point(alpha = 0.2) +
+  scale_x_log10() +
+  scale_y_log10() +
+  labs(x = "Hospitals per 100,000 people", y = "Pharmacies per 100,000 people",
+       title = "Hospitals and pharmacies")
+```
+
+## What I found
+
+Coverage is very uneven, which limits everything else. Hospital data exist for 6,237 of the 11,422 urban centres, and the share with data is 88% for high-income centres vs 36% for low-income ones (and 95% for Europe vs 30% for Central and Southern Asia). Pharmacy data exist for only 2,396 centres, so I only compare hospitals and pharmacies for the 2,248 centres with both. Among centres with at least one recorded hospital, the median is about 3.6 hospitals per 100,000 people, rising from 2.4 for low-income centres to 3.0 (lower middle), 3.7 (upper middle) and 4.8 (high income). The pattern is in the expected direction but the groups overlap heavily, and the low-income median comes from only 383 centres. Hospitals and pharmacies per capita are positively related but weakly (rank correlation about 0.33, ordinary correlation about 0.15), so cities with many hospitals do not reliably have many pharmacies. These counts come from open map data (so places with less mapping show fewer facilities) and I can't separate real differences in health services from differences in data coverage.

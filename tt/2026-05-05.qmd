@@ -1,0 +1,55 @@
+---
+title: "TidyTuesday 2026-05-05: Italian Industrial Production"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-05-05/"
+transport <- read_csv(paste0(base_url, "transport.csv"))
+textiles <- read_csv(paste0(base_url, "textiles.csv"))
+```
+
+## Data and question
+
+Historical series on Italian industry from ISTAT's [Historical Series](https://seriestoriche.istat.it/), covering transport equipment (1861 to 1985) and textiles (1863 to 1985). How did shipbuilding and the textile industries change over about 120 years?
+
+## Shipbuilding
+
+`Ships_launched` is the number of ships launched and `Ships_weight` is their gross tonnage.
+
+```{r}
+#| fig-cap: "Two line charts of the number of ships launched in Italy and their total gross tonnage, 1861 to 1985."
+#| fig-alt: "The number of ships launched peaks at 907 in 1865 and then falls to a few hundred or fewer, while total gross tonnage is far higher in the 1960s and 1970s, peaking at about 1.15 million tons in 1972, before dropping sharply by 1985."
+transport |>
+  select(Year, Ships_launched, Ships_weight) |>
+  pivot_longer(-Year, names_to = "measure", values_to = "value") |>
+  mutate(measure = recode(measure,
+                          Ships_launched = "Ships launched (number)",
+                          Ships_weight = "Gross tonnage launched (tons)")) |>
+  ggplot(aes(x = Year, y = value)) +
+  geom_line() +
+  facet_wrap(~ measure, ncol = 1, scales = "free_y") +
+  labs(x = "Year", y = NULL, title = "Italian shipbuilding: more ships, then bigger ships")
+```
+
+## Cotton yarn and raw silk
+
+```{r}
+#| fig-cap: "Two line charts of Italian total cotton yarn production and raw silk production in tons, 1863 to 1985."
+#| fig-alt: "Cotton yarn production rises from about 119 thousand tons in 1900 to a peak of about 254 thousand tons in 1969, while raw silk production peaks at about 6 thousand tons in 1907 and falls to under 1 thousand tons by 1960."
+textiles |>
+  select(Year, Total_yarn, Raw_silk) |>
+  pivot_longer(-Year, names_to = "product", values_to = "tons") |>
+  mutate(product = recode(product,
+                          Total_yarn = "Total cotton yarn (tons)",
+                          Raw_silk = "Raw silk (tons)")) |>
+  ggplot(aes(x = Year, y = tons)) +
+  geom_line(na.rm = TRUE) +
+  facet_wrap(~ product, ncol = 1, scales = "free_y") +
+  labs(x = "Year", y = "Tons", title = "Cotton yarn grew while raw silk faded")
+```
+
+## What I found
+
+The number of ships launched was highest early on, at 907 in 1865, and fell to 188 in 1900, 126 in 1938 and only 31 in 1985. But the total gross tonnage launched was highest much later (about 1.15 million tons in 1972), so ships became far bigger even as there were fewer of them. Total cotton yarn production rose from about 119,000 tons in 1900 to a peak of about 254,000 tons in 1969, while raw silk peaked in 1907 (about 6,200 tons) and was down to about 900 tons by 1960 (and missing from the data by 1980). The series have gaps and the definitions of years change over time (fiscal years early on, per the data notes), so I treat these as broad trends. I didn't use the food and beverage file.

@@ -1,0 +1,48 @@
+---
+title: "TidyTuesday 2026-06-30: Wreck Inventory of Ireland"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+wrecks <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-06-30/wreck_inventory.csv")
+```
+
+## Data and question
+
+The National Monuments Service's [Wreck Inventory of Ireland](https://data.gov.ie/dataset/national-monuments-service-wreck-inventory-of-ireland): 17,981 recorded shipwrecks, with the year of loss (when known), type of vessel and sometimes the coordinates. When were most wrecks recorded, and what kinds of vessels?
+
+About 3,300 wrecks have no date, so the time plots only use wrecks with a year.
+
+## Wrecks by decade
+
+```{r}
+#| fig-cap: "Column chart of the number of recorded Irish shipwrecks by decade of loss, from 1700 to 2010."
+#| fig-alt: "Column chart by decade. Recorded wrecks rise from a few hundred a decade in the 1700s to a peak of about 1,450 in the 1850s, stay near 1,000 through the 1890s, jump again in the 1910s, and fall to a few hundred after 1920."
+wrecks |>
+  drop_na(year) |>
+  filter(year >= 1700) |>
+  mutate(decade = 10 * (year %/% 10)) |>
+  count(decade) |>
+  ggplot(aes(x = decade, y = n)) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Decade of loss", y = "Recorded wrecks",
+       title = "Recorded Irish wrecks by decade")
+```
+
+## Vessel types
+
+```{r}
+#| fig-cap: "Bar chart of the number of wrecks for the six most common vessel classifications."
+#| fig-alt: "Horizontal bar chart. Unknown is by far the largest group with about 7,900 wrecks, followed by schooner at about 1,600, steamship at about 1,250, brig at about 940, barque at about 790 and ship at about 700."
+wrecks |>
+  count(classification, sort = TRUE) |>
+  slice_head(n = 6) |>
+  ggplot(aes(x = n, y = fct_reorder(classification, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Wrecks", y = NULL, title = "Most wrecks have no known vessel type")
+```
+
+## What I found
+
+The inventory covers 1306 to 2017, but the records are heavily concentrated in the 19th century: the 1850s have the most wrecks (1,446) and every decade from the 1830s to the 1870s has between about 950 and 1,450 (1,020 in the 1890s). The single worst year is 1917 with 574 wrecks, which makes the 1910s another peak (1,271 in the decade), and 1940 has 285. I'd guess those spikes are wartime losses, but the data doesn't say so. The vessel type is unknown for 7,941 wrecks (44%); among the known types the most common are schooners (1,585), steamships (1,246) and brigs (944). Only 3,564 wrecks have coordinates. Because older wrecks are less likely to be documented, the counts show what was recorded and not how dangerous each period was.

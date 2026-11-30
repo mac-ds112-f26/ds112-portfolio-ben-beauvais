@@ -1,0 +1,49 @@
+---
+title: "TidyTuesday 2026-04-14: Bird Sightings at Sea"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-14/"
+birds <- read_csv(paste0(base_url, "birds.csv"))
+ships <- read_csv(paste0(base_url, "ships.csv"))
+```
+
+## Data and question
+
+Observations of seabirds from ships in the seas around New Zealand and Australia between 1969 and 1990 ([NZ data catalogue](https://catalogue.data.govt.nz/dataset/at-sea-observations-of-seabirds-1969-to-1990)). `ships` has one row per observation record (date, position, weather) and `birds` has one row per species seen in a record. Which seabirds were seen most, and when was most of the surveying done?
+
+## Most common species
+
+```{r}
+#| fig-cap: "Bar chart of the total number of birds counted for the eight most-counted species."
+#| fig-alt: "Horizontal bar chart. Short-tailed shearwater is by far the most counted at about 983 thousand birds, followed by unidentified prions at about 326 thousand and sooty shearwater at about 174 thousand."
+birds |>
+  filter(!is.na(species_common_name)) |>
+  group_by(species_common_name) |>
+  summarize(total = sum(count, na.rm = TRUE)) |>
+  slice_max(total, n = 8) |>
+  ggplot(aes(x = total / 1000, y = fct_reorder(species_common_name, total))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Birds counted (thousands)", y = NULL,
+       title = "Short-tailed shearwaters dominate the counts")
+```
+
+## Survey effort by year
+
+```{r}
+#| fig-cap: "Column chart of the number of ship observation records in each year from 1969 to 1990."
+#| fig-alt: "Column chart by year. Observation records are few before 1978, rise through the 1980s with peaks of about 1,600 in 1985 and 1987, and then drop to under 400 in 1988 and almost none in 1989 and 1990."
+ships |>
+  mutate(year = year(date)) |>
+  count(year) |>
+  ggplot(aes(x = year, y = n)) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Year", y = "Observation records",
+       title = "Most surveying happened in the 1980s")
+```
+
+## What I found
+
+The short-tailed shearwater is the most counted bird by far (about 983,000 birds), followed by unidentified prions (about 326,000) and the sooty shearwater (about 174,000). The 12,310 ship records are uneven across years: only a few hundred a year in 1969 and 1975 to 1977, a peak of 1,634 in 1987 and 1,613 in 1985, and almost none in 1989 and 1990. Because effort varies so much, yearly bird totals mostly reflect how much surveying was done, so I'm not drawing any trend in bird numbers from this data. Counts also include very large flocks, so a few records have a big effect on totals.

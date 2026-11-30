@@ -1,0 +1,53 @@
+---
+title: "TidyTuesday 2026-09-22: Green Areas in Cities"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+urban <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-09-22/urban.csv")
+```
+
+## Data and question
+
+UN-Habitat estimates of the share of each city's urban area that is green (from satellite vegetation data) for 1990, 2000, 2010, 2020 and 2025. Has green space shrunk, and which cities changed most?
+
+Two things to handle first. Some rows (40) have no `cityCode`; these are regional and global averages, not cities, so I drop them. And in 2025 only 145 cities have a value (975 are missing), so the 2025 numbers are not comparable with the earlier years, and I compare 1990 to 2020.
+
+```{r}
+cities <- urban |>
+  filter(!is.na(cityCode)) |>
+  rename(share = averageShareOfGreenAreaInCityUrbanAreaPct) |>
+  filter(year <= 2020)
+```
+
+## Median green share over time, by region
+
+```{r}
+#| fig-cap: "Line chart of the median share of city area that is green, by region, 1990 to 2020."
+#| fig-alt: "Lines by region. Most regions decline from 1990 to 2020. Oceania excluding Australia and New Zealand starts highest at about 39 percent and falls to 24 percent, Eastern and South-eastern Asia falls from 21 to 15 percent, and Northern America and Europe stays near 13 percent. Sub-Saharan Africa and Western Asia and Northern Africa are lowest."
+cities |>
+  group_by(sdgRegion, year) |>
+  summarize(median_share = median(share, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(x = year, y = median_share, color = sdgRegion)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Year", y = "Median green share of city area (%)", color = "Region",
+       title = "Green space shares by region")
+```
+
+## Biggest changes, 1990 to 2020
+
+```{r}
+changes <- cities |>
+  select(cityName, countryOrTerritoryName, year, share) |>
+  filter(year %in% c(1990, 2020)) |>
+  pivot_wider(names_from = year, values_from = share, names_prefix = "y") |>
+  mutate(change = y2020 - y1990)
+
+bind_rows(slice_min(changes, change, n = 3), slice_max(changes, change, n = 3))
+```
+
+## What I found
+
+For the 1,112 cities, the median green share fell from about 10.4% in 1990 to 8.7% in 2020. A city lost green share between 1990 and 2020 in 65% of cases (and gained in 35%), and the median change is about -1.7 percentage points. By region, most declined, for example Latin America and the Caribbean from 14.1% to 9.8% and Eastern and South-eastern Asia from 21.2% to 14.7%, while Northern America and Europe went from 12.8% to 13.7%. The biggest losses were in West African cities: Kenema (Sierra Leone) fell from 76% to 13% green, Bo (Sierra Leone) from 73% to 12% and Bissau (Guinea-Bissau) from 72% to 13%. The biggest gains were Stoke-on-Trent (8% to 26%), Zenica in Bosnia (4% to 20%) and Winston-Salem in the US (23% to 38%). Drops that large for a single city are probably partly about how the city boundary is drawn and how vegetation was detected from satellite imagery, so I wouldn't treat individual cities as certain. Also, the "Oceania excluding Australia and New Zealand" median is based on only 2 cities.

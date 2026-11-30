@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-01-13: The Languages of Africa"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+africa <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-01-13/africa.csv")
+```
+
+## Data and question
+
+The data come from Wikipedia's [Languages of Africa](https://en.wikipedia.org/wiki/Languages_of_Africa) page (curated by Robert Muwanga). Each row is a language in a country, with its language family and native speakers. Which countries have the most languages, and which families do those languages belong to?
+
+## Clean
+
+The same family appears under two spellings ("Afroasiatic" and "Afro-Asiatic"), so I combine them. A language spoken in several countries has several rows, so I count distinct languages.
+
+```{r}
+africa <- africa |>
+  mutate(family = str_replace(family, "Afro-Asiatic", "Afroasiatic"))
+
+n_distinct(africa$language)
+n_distinct(africa$country)
+```
+
+## Countries with the most languages
+
+```{r}
+#| fig-cap: "Bar chart of the 10 African countries with the most distinct languages in the data."
+#| fig-alt: "Horizontal bar chart of the number of languages for the ten countries with the most languages. Cameroon is highest with 95, then Congo with 79 and Nigeria with 73."
+africa |>
+  group_by(country) |>
+  summarize(languages = n_distinct(language)) |>
+  slice_max(languages, n = 10) |>
+  ggplot(aes(x = languages, y = fct_reorder(country, languages))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of languages", y = NULL,
+       title = "Cameroon has the most languages")
+```
+
+## Language families
+
+```{r}
+#| fig-cap: "Bar chart of the number of distinct languages in each language family."
+#| fig-alt: "Horizontal bar chart of distinct languages by family. Niger-Congo is far larger than every other family, followed by Nilo-Saharan and Afroasiatic."
+africa |>
+  distinct(language, family) |>
+  count(family) |>
+  ggplot(aes(x = n, y = fct_reorder(family, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of languages", y = "Language family",
+       title = "Niger-Congo dominates")
+```
+
+## What I found
+
+There are 502 distinct languages across 51 countries in the data. Cameroon (95), Congo (79) and Nigeria (73) have the most. Niger-Congo accounts for 382 of the 502 languages (about 76%), and 155 languages are spoken in more than one country (Arabic in 12 and Fulani in 10). "Congo" here is a single label, so I can't tell the two Congos apart. Also note that native speaker counts are per country row, so I did not add them up across rows.

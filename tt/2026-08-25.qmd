@@ -1,0 +1,55 @@
+---
+title: "TidyTuesday 2026-08-25: Country Music Lyrics"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-08-25/"
+lyrics <- read_csv(paste0(base_url, "country_lyrics.csv"))
+producers <- read_csv(paste0(base_url, "top_producers.csv"))
+writers <- read_csv(paste0(base_url, "top_primary_writers.csv"))
+```
+
+## Data and question
+
+Grady Smith's collection of 484 country songs that reached the top 30 of Billboard's Country Airplay chart (mostly 2014 to 2019), with full lyrics, writers and producers. Is it all trucks and beer, and is country radio run by a small circle of hitmakers?
+
+Only 13 songs are marked as entering in 2013, so I leave that year out of the by-year plot.
+
+## Truck, beer and girl by year
+
+```{r}
+#| fig-cap: "Line chart of the percent of songs each year whose lyrics contain the words truck, beer or girl, 2014 to 2019."
+#| fig-alt: "Three lines. The share of songs mentioning girl stays between about 36 and 50 percent. Truck falls from 18 percent in 2014 to 5 percent in 2018 and rises to about 12 percent in 2019. Beer stays between about 4 and 10 percent."
+lyrics |>
+  filter(entered_top_30_in >= 2014) |>
+  mutate(truck = str_detect(str_to_lower(lyrics), "\\btruck\\b"),
+         beer = str_detect(str_to_lower(lyrics), "\\bbeer\\b"),
+         girl = str_detect(str_to_lower(lyrics), "\\bgirl\\b")) |>
+  group_by(entered_top_30_in) |>
+  summarize(across(c(truck, beer, girl), mean)) |>
+  pivot_longer(-entered_top_30_in, names_to = "word", values_to = "share") |>
+  ggplot(aes(x = entered_top_30_in, y = share, color = word)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Year entered top 30", y = "Share of songs using the word", color = "Word",
+       title = "How often country songs say truck, beer and girl")
+```
+
+## Who makes the hits
+
+```{r}
+#| fig-cap: "Bar chart of the ten producers with the most top-30 songs."
+#| fig-alt: "Horizontal bars. Dann Huff is far ahead with 59 songs, followed by Scott Hendricks with 31, then Jay Joyce and Joey Moi with 28 each."
+producers |>
+  slice_max(song_count, n = 10, with_ties = FALSE) |>
+  ggplot(aes(x = song_count, y = fct_reorder(producer, song_count))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Top-30 songs", y = NULL, title = "Top producers on country radio")
+```
+
+## What I found
+
+The stereotype is partly right and partly overblown. "Girl" shows up in 43.8% of songs overall, while "truck" is in 10.3% and "beer" in 7.4%. Trucks actually declined, from 18% of songs in 2014 to 5% in 2018, then bounced to about 12% in 2019. With only 68 to 89 songs a year, a few songs move these percentages by a point or two, so I wouldn't read much into small year-to-year changes. For the hitmaker question, Dann Huff is credited as a producer on 59 songs and Ashley Gorley as the top primary writer on 44. The five top producers have 170 credits, which is about 35% of the 482 songs that list a producer. Because songs can have several producers, that percentage is a rough upper bound on share, not an exact count of distinct songs. Searching for whole words misses "trucks" and similar forms, so the shares are a floor.

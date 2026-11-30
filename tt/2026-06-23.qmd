@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-06-23: Papal Encyclicals"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-06-23/"
+papal <- read_csv(paste0(base_url, "papal_encyclicals.csv"))
+text <- read_csv(paste0(base_url, "encyclicals.csv"))
+scripture <- read_csv(paste0(base_url, "scripture_references.csv"))
+```
+
+## Data and question
+
+A list of 213 papal encyclicals from 1878 to 2026 (from [Vatican.va](https://www.vatican.va)), plus the full text by paragraph of two encyclicals: *Rerum Novarum* (Leo XIII, 1891, on the Industrial Revolution) and *Magnifica Humanitas* (Leo XIV, 2026, on AI), with the scripture references each cites. Which popes wrote the most encyclicals, and how do the two documents compare?
+
+## Encyclicals by pope
+
+```{r}
+#| fig-cap: "Bar chart of the number of encyclicals written by each of the six popes with the most."
+#| fig-alt: "Horizontal bar chart. Leo XIII wrote 86 encyclicals, far more than Pius XII with 39, Pius XI with 23, Pius X with 16, John Paul II with 14 and Benedict XV with 12."
+papal |>
+  count(pope, sort = TRUE) |>
+  slice_head(n = 6) |>
+  ggplot(aes(x = n, y = fct_reorder(pope, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Encyclicals", y = NULL, title = "Leo XIII wrote the most encyclicals")
+```
+
+## Encyclicals over time
+
+```{r}
+#| fig-cap: "Column chart of the number of encyclicals in each 20-year period from 1860 to 2020."
+#| fig-alt: "Column chart that peaks at 71 encyclicals in 1880 to 1899, stays at about 32 to 41 through the 1900s to 1940s, then drops to 12 in each of 1960 to 1979 and 1980 to 1999, 6 in 2000 to 2019 and 3 since 2020."
+papal |>
+  mutate(period = 20 * (year %/% 20)) |>
+  count(period) |>
+  ggplot(aes(x = period, y = n)) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "20-year period starting in", y = "Encyclicals",
+       title = "Far fewer encyclicals in recent decades")
+```
+
+## The two documents compared
+
+```{r}
+text |>
+  group_by(encyclical, pope, year) |>
+  summarize(paragraphs = n(), words = sum(word_count), .groups = "drop")
+
+scripture |>
+  count(encyclical, testament)
+```
+
+## What I found
+
+Leo XIII wrote 86 of the 213 encyclicals (about 40%), far more than Pius XII (39), Pius XI (23), Pius X (16), John Paul II (14) and Benedict XV (12). Output peaked in 1880 to 1899 (71 encyclicals), fell to 12 in each of 1960 to 1979 and 1980 to 1999, then 6 in 2000 to 2019 and 3 since 2020. The two texts differ in size: *Magnifica Humanitas* has 245 paragraphs and about 37,300 words, compared with 64 paragraphs and about 14,000 words for *Rerum Novarum*, so it is almost 3 times longer. Both cite the New Testament more than the Old (19 vs 9 for *Rerum Novarum* and 13 vs 9 for *Magnifica Humanitas*), and the listed scripture references are only 50 in total, so I can't say much about differences in how they use scripture. Counts of encyclicals depend on how the source lists them, and a pope's count depends on the length of his papacy.

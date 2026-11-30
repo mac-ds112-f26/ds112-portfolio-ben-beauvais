@@ -1,0 +1,61 @@
+---
+title: "TidyTuesday 2026-04-07: Repair Cafes Worldwide"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+repairs <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-07/repairs.csv")
+```
+
+## Data and question
+
+Records of 178,749 items brought to repair cafes in 25 countries, from [Repair Monitor](https://dashboard.repairmonitor.org/?language=en). Which kinds of products get repaired most often?
+
+`repaired` is mostly "yes", "no" or "half", but there are two missing values and one "ja", so I keep only the three standard values.
+
+```{r}
+repairs <- repairs |>
+  filter(repaired %in% c("yes", "no", "half"))
+
+repairs |>
+  count(repaired)
+```
+
+## Repair rate by category
+
+```{r}
+#| fig-cap: "Bar chart of the share of items fully repaired in each product category."
+#| fig-alt: "Horizontal bar chart of repair rates by category, from about 46 percent for display and sound equipment and computer equipment up to about 92 percent for textiles."
+repairs |>
+  group_by(category) |>
+  summarize(items = n(), repaired_rate = mean(repaired == "yes")) |>
+  ggplot(aes(x = repaired_rate, y = fct_reorder(category, repaired_rate))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of items fully repaired", y = NULL,
+       title = "Textiles are repaired most, electronics least")
+```
+
+## Repairability score
+
+Some items have a `repairability` score from 0 to 10. Does a higher score go with a higher repair rate?
+
+```{r}
+#| fig-cap: "Line chart of the share of items repaired for each repairability score from 0 to 10."
+#| fig-alt: "Line chart rising from about 14 percent repaired at a score of 1 to about 86 percent at a score of 10."
+repairs |>
+  drop_na(repairability) |>
+  group_by(repairability) |>
+  summarize(repaired_rate = mean(repaired == "yes")) |>
+  ggplot(aes(x = repairability, y = repaired_rate)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Repairability score", y = "Share fully repaired",
+       title = "Higher repairability scores, more repairs")
+```
+
+## What I found
+
+About 63% of items are fully repaired (112,775 yes, 43,112 no, 22,859 half). Textiles have the highest rate (about 92%), then non-electric tools (about 90%), while display and sound equipment (about 46%) and computer equipment and phones (about 46%) have the lowest. The repair rate generally rises with the repairability score, from about 14% at a score of 1 to about 86% at 10 (a score of 0 is rare, only 188 items). Over half the repairability scores are missing, and most records are from the Netherlands (90,839 of the 178,749), so this reflects who uses repair cafes and not all repairs.

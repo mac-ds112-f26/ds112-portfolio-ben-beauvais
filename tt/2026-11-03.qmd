@@ -1,0 +1,49 @@
+---
+title: "TidyTuesday 2026-11-03: Grambank"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-11-03/"
+languages <- read_csv(paste0(base_url, "grambank_languages.csv"))
+parameters <- read_csv(paste0(base_url, "grambank_parameters.csv"))
+values <- read_csv(paste0(base_url, "grambank_values.csv"))
+```
+
+## Data and question
+
+Grambank describes the grammar of 2,467 languages using 195 yes/no style features. `values` is in long format (one row per language and feature, 362,025 rows), so not every language has every feature: there are 481,065 possible language-feature pairs, which means about 75% are filled in, and 54 languages have fewer than 50 of the 195 features (the minimum is 4). Do grammatical features cluster by region of the world?
+
+For most features, `value` is 0 (no) or 1 (yes). Six features (such as the order of numeral and noun) have more than two values, so I stick to two binary ones:
+
+- GB020: Are there definite or specific articles?
+- GB030: Is there a gender distinction in independent third person pronouns?
+
+```{r}
+features <- values |>
+  filter(parameter_id %in% c("GB020", "GB030")) |>
+  left_join(languages, by = "language_id") |>
+  left_join(select(parameters, parameter_id, feature_name), by = "parameter_id") |>
+  drop_na(macroarea)
+```
+
+## Share of languages with each feature by region
+
+```{r}
+#| fig-cap: "Bar chart of the share of languages with definite articles and with gender in third-person pronouns, by macroarea."
+#| fig-alt: "Two panels of bars by macroarea. Definite articles are most common in North America (53 percent), Africa (47) and Papunesia (45), and rarest in Australia (15) and Eurasia (22). Gender in third person pronouns is most common in Africa (40 percent) and rarest in Papunesia (12) and North America (17)."
+features |>
+  group_by(feature_name, macroarea) |>
+  summarize(share = mean(value), languages = n(), .groups = "drop") |>
+  ggplot(aes(x = share, y = fct_reorder(macroarea, share))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  facet_wrap(~ str_wrap(feature_name, 35)) +
+  labs(x = "Share of languages with the feature", y = NULL,
+       title = "Grammar varies by region")
+```
+
+## What I found
+
+Across all languages with data, 37.5% have definite articles (824 of 2,198) and 23.9% have gender in third-person pronouns (566 of 2,370). The regional differences are large. Definite articles are most common in North America (53%), Africa (47%) and Papunesia (45%), and least common in Australia (15%) and Eurasia (22%). Gender in pronouns is most common in Africa (40%) and rarest in Papunesia (12%) and North America (17%). The two features don't line up: Papunesia is high for articles and lowest for pronoun gender. Some caveats: macroareas are very broad, and neighboring languages share grammar because they come from the same family (Austronesian alone has 536 languages and Atlantic-Congo 314), so these are not independent data points, and 101 languages have no family listed, so a lot of the regional pattern could be shared ancestry. I'm also relying on Grambank's convention that 0 means the feature is absent and 1 that it's present, which I didn't verify in the table itself.

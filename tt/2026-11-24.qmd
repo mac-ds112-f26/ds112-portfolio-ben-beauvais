@@ -1,0 +1,54 @@
+---
+title: "TidyTuesday 2026-11-24: Filming Locations"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-11-24/"
+locations <- read_csv(paste0(base_url, "locations.csv"))
+productions <- read_csv(paste0(base_url, "productions.csv"))
+production_locations <- read_csv(paste0(base_url, "production_locations.csv"))
+```
+
+## Data and question
+
+Filming locations from Wikidata via Movie Scene Map: 12,134 productions (10,694 films and 1,440 TV series), 7,128 places and 20,283 production-location links. As the data readme points out, a place is not a scene: this only says that a production filmed somewhere. Which places host the most productions, and do TV series film in more places than films?
+
+## Places with the most productions
+
+```{r}
+#| fig-cap: "Bar chart of the ten places with the most productions filmed there."
+#| fig-alt: "Horizontal bars. Los Angeles has the most with 1,113 productions, then New York City with 1,064, Paris 508, Vancouver 491, Pinewood Studios 451, London 372, Toronto 370, Madrid 244, New Orleans 244 and Hong Kong 234."
+locations |>
+  slice_max(n_productions, n = 10, with_ties = FALSE) |>
+  ggplot(aes(x = n_productions, y = fct_reorder(name, n_productions))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Productions", y = NULL, title = "Where productions are filmed")
+```
+
+## Films vs TV series
+
+```{r}
+productions |>
+  group_by(kind) |>
+  summarize(productions = n(), mean_locations = mean(n_locations),
+            median_locations = median(n_locations), max_locations = max(n_locations))
+```
+
+## Top three places by decade
+
+```{r}
+production_locations |>
+  inner_join(productions, by = "production_id") |>
+  inner_join(locations, by = "location_id") |>
+  filter(year >= 1960) |>
+  mutate(decade = floor(year / 10) * 10) |>
+  count(decade, name) |>
+  group_by(decade) |>
+  slice_max(n, n = 3, with_ties = FALSE)
+```
+
+## What I found
+
+Los Angeles (1,113 productions) and New York City (1,064) are far ahead of Paris (508), Vancouver (491) and Pinewood Studios (451), which is the only studio in the top 10. By country, the US has the most distinct productions (4,265), then France (1,285), Canada (1,244) and the UK (1,150). TV series list more locations on average than films (1.97 vs 1.63), but the median for both is 1 location and one TV series lists 173, so a handful of long-running shows are behind the difference. By decade, Pinewood Studios is the top place in the 1960s and 1970s, New York City leads in the 1980s, Los Angeles in the 1990s through 2010s with New York second, and Los Angeles, London and Atlanta are the top three for the 2020s, which is only part of a decade (and so it has fewer productions: 1,725 versus 3,043 in the 2010s). Wikidata is volunteer-edited, so places with active editors, and English-language productions, are probably over-represented, and I wouldn't read the top-10 list as a measure of the real film industry.

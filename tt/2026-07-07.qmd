@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-07-07: UFC Fights"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+fights <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-07/ufc_fights.csv")
+```
+
+## Data and question
+
+The `fightr` package data has 8,736 UFC fights from 1994 to June 2026. How do fights end, and have more of them ended in a finish (knockout, submission or doctor's stoppage) vs going to the judges?
+
+I call any method that doesn't start with "Decision" a finish.
+
+```{r}
+fights <- fights |>
+  mutate(year = year(date),
+         finish = !str_starts(method, "Decision"))
+
+fights |>
+  count(method, sort = TRUE) |>
+  head(6)
+```
+
+## How fights end
+
+```{r}
+#| fig-cap: "Bar chart of the number of UFC fights ending by each of the six most common methods."
+#| fig-alt: "Horizontal bar chart. Unanimous decision is the most common at 3,145 fights, followed by KO/TKO at 2,753, submission at 1,694, split decision at 827, majority decision at 104 and doctor's stoppage at 96."
+fights |>
+  count(method, sort = TRUE) |>
+  slice_head(n = 6) |>
+  ggplot(aes(x = n, y = fct_reorder(method, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Fights", y = NULL, title = "How UFC fights end")
+```
+
+## Finish rate by year
+
+```{r}
+#| fig-cap: "Line chart of the share of UFC fights each year that ended in a finish instead of a judges' decision."
+#| fig-alt: "Line chart that starts at 100 percent in 1994, falls through the 1990s and 2000s to about 65 percent, drops to about 50 percent in 2010, and stays between about 46 and 54 percent since."
+fights |>
+  group_by(year) |>
+  summarize(finish_rate = mean(finish)) |>
+  ggplot(aes(x = year, y = finish_rate)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+  labs(x = "Year", y = "Share of fights ending in a finish",
+       title = "Fewer UFC fights end in a finish than in the 1990s")
+```
+
+## What I found
+
+Unanimous decisions are the most common result (3,145 fights), followed by KO/TKO (2,753) and submissions (1,694). The finish rate was 100% in 1994 and at least 80% through 1997, then fell to the 60s and 70s in the 2000s and has stayed at about 46% to 54% since 2010. The early numbers come from only a few events per year, and the sport changed (weight classes, rules, and more fights per card), so I wouldn't read this as fighters getting less able to finish. 2026 includes only fights through June 27.

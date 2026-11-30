@@ -1,0 +1,37 @@
+---
+title: "TidyTuesday 2026-08-04: Basotho Wool"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+wool <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-08-04/basotho_wool.csv")
+```
+
+## Data and question
+
+Monthly trade records from the [UN Comtrade](https://comtradeplus.un.org/) database on wool trade involving Lesotho ("Basotho" are its people), reported by four importing countries (South Africa, China, India and Uruguay), 2010 to 2024. The article is about Lesotho's wool and mohair economy. Which countries bought the most, and how did that change?
+
+I use unprocessed wool ("Wool, not carded or combed", over 99.9% of the weight) and the net weight in kilograms.
+
+```{r}
+raw_wool <- wool |>
+  filter(str_starts(cmd_desc, "Wool, not")) |>
+  group_by(ref_year, reporter_desc) |>
+  summarize(million_kg = sum(net_wgt, na.rm = TRUE) / 1e6, .groups = "drop")
+```
+
+## Imports by year and country
+
+```{r}
+#| fig-cap: "Stacked column chart of millions of kilograms of unprocessed wool imported each year by South Africa, China, India and Uruguay."
+#| fig-alt: "Stacked columns by year. South Africa is the main buyer in almost every year with 5 to 8 million kilograms in most years, China appears from 2016 onward at about 1 to 5.6 million kilograms a year, and India and Uruguay are very small."
+ggplot(raw_wool, aes(x = ref_year, y = million_kg, fill = reporter_desc)) +
+  geom_col() +
+  labs(x = "Year", y = "Wool imported (million kg)", fill = "Importer",
+       title = "Who imports Lesotho's wool")
+```
+
+## What I found
+
+Over the 15 years, South Africa reports about 63 million kg of this wool and China about 24 million kg (about 89 million kg combined of the 88.5 million kg of raw wool recorded across all four importers, see below), India about 1.1 million kg and Uruguay only 50 thousand kg. South Africa buys every year, with a peak of about 8.5 million kg in 2020, and its imports dipped in 2018 and 2019 (0.55 and 1.1 million kg). China first appears in 2016 and peaked in 2017 at about 5.6 million kg. These are the importers' own reports and may not match Lesotho's reports, so differences in what countries record and when could explain some swings (like the 2018 dip). In dollars, the reported trade is about 282 million for South Africa and 173 million for China over the period.

@@ -1,0 +1,59 @@
+---
+title: "TidyTuesday 2026-05-12: Twinned Cities"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-05-12/"
+cities <- read_csv(paste0(base_url, "cities.csv"))
+links <- read_csv(paste0(base_url, "links.csv"))
+```
+
+## Data and question
+
+Pairs of twinned (sister) cities from Wikidata, via [Twin Cities Explorer](https://bothness.github.io/twin-cities/): 5,470 cities in 191 countries joined by 10,596 twinning links. Which cities and countries have the most twinning relationships?
+
+A link's order doesn't matter, so a city's number of twins is the number of times it appears in either `source` or `target`.
+
+```{r}
+twin_counts <- bind_rows(
+  links |> select(id = source),
+  links |> select(id = target)
+) |>
+  count(id, name = "twins")
+
+cities <- cities |>
+  left_join(twin_counts, by = "id")
+
+summary(cities$twins)
+```
+
+## Cities with the most twins
+
+```{r}
+#| fig-cap: "Bar chart of the ten cities with the most twin cities."
+#| fig-alt: "Horizontal bar chart. Saint Petersburg has the most twins with 96, then Rio de Janeiro with 94, Istanbul with 65, and Shanghai with 63."
+cities |>
+  slice_max(twins, n = 10) |>
+  ggplot(aes(x = twins, y = fct_reorder(name, twins))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of twin cities", y = NULL, title = "Cities with the most twin cities")
+```
+
+## Countries with the most cities
+
+```{r}
+#| fig-cap: "Bar chart of the number of cities in the data for the ten countries with the most."
+#| fig-alt: "Horizontal bar chart with Germany first at 1,086 cities, then the United States at 603, Japan at 463 and Poland at 378."
+cities |>
+  count(country, sort = TRUE) |>
+  slice_head(n = 10) |>
+  ggplot(aes(x = n, y = fct_reorder(country, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of cities in the data", y = NULL, title = "Where the twinned cities are")
+```
+
+## What I found
+
+Saint Petersburg (96 twin cities) and Rio de Janeiro (94) have the most, followed by Istanbul (65), Shanghai (63), then Mexico City and Beijing (56 each). The typical city has only a few twins (median 2, mean about 3.9), so a few big cities are very connected. Germany has by far the most cities in the data (1,086), then the United States (603), Japan (463) and Poland (378). Europe has about 2,900 of the 5,470 cities. Because every city in the data appears in at least one link, the dataset only has cities that are twinned, and the cities are limited to what's recorded on Wikidata.

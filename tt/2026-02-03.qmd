@@ -1,0 +1,52 @@
+---
+title: "TidyTuesday 2026-02-03: Edible Plants Database"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+plants <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-02-03/edible_plants.csv")
+```
+
+## Data and question
+
+This is the [Edible Plant Database](https://discovery.dundee.ac.uk/en/datasets/edible-plant-database/) from the GROW Observatory (University of Dundee), with 140 plants and their growing needs. What kinds of plants are in the data, how much water do they need, and what pH do they prefer?
+
+## Clean
+
+The water categories use inconsistent capitalization (for example "Very low" and "Very Low"), so I standardize them.
+
+```{r}
+plants <- plants |>
+  mutate(water = factor(str_to_title(water),
+                        levels = c("Very Low", "Low", "Medium", "High", "Very High")))
+
+plants |>
+  count(water)
+```
+
+## Water needs
+
+```{r}
+#| fig-cap: "Bar chart of the number of edible plants at each water need level."
+#| fig-alt: "Bar chart of water needs. Medium is by far the most common with 93 plants, then High with 25, Low with 18, and 2 each for Very Low and Very High."
+ggplot(plants, aes(x = water)) +
+  geom_bar(fill = "#1482FA") +
+  labs(x = "Water need", y = "Number of plants",
+       title = "Most plants have medium water needs")
+```
+
+## Preferred pH
+
+```{r}
+#| fig-cap: "Scatterplot of each plant's preferred lower pH against its preferred upper pH."
+#| fig-alt: "Scatterplot of lower versus upper preferred soil pH. Lower values range from 4.5 to 7 and upper values from 6 to 8.5, with many plants at a lower pH of 6 and upper pH between 7 and 7.5."
+ggplot(plants, aes(x = preferred_ph_lower, y = preferred_ph_upper)) +
+  geom_jitter(width = 0.05, height = 0.05, alpha = 0.6) +
+  labs(x = "Preferred pH (lower)", y = "Preferred pH (upper)",
+       title = "Preferred soil pH range")
+```
+
+## What I found
+
+Most of the 140 plants are in the "Miscellaneous" cultivation group (65), followed by Brassica (21) and Legume (10). 93 plants need a medium amount of water and only 2 need very high water. On average the lower end of a plant's preferred pH is about 5.8 and the upper end is about 7.1, so most plants prefer slightly acidic to neutral soil. The energy column is almost entirely missing (only 12 plants have a value), so I didn't use it.

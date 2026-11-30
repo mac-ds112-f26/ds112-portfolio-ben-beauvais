@@ -1,0 +1,48 @@
+---
+title: "TidyTuesday 2026-06-02: European Parenting Leave Policies"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+eplp <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-06-02/eplp.csv")
+```
+
+## Data and question
+
+The [EPLP dataset](https://eplp-dataset.org/) records parenting leave rules in 21 European countries from 1970 to 2024. The duration columns appear to be in weeks (for example 52.18 is exactly one year of weeks), though the data dictionary doesn't say. How have co-parent (partner) leave and job-protected leave for mothers changed over time?
+
+## Countries with co-parent leave
+
+`co_ld` is the maximum duration of co-parent leave, so a value above zero means a country has such a leave.
+
+```{r}
+#| fig-cap: "Line chart of the share of the 21 countries that had any co-parent leave in each year from 1970 to 2024."
+#| fig-alt: "Line chart that rises from about 5 percent of countries in 1970 to about a third in 2000, about 70 percent in 2010, and 90 percent from 2020 on."
+eplp |>
+  group_by(year) |>
+  summarize(share_with_leave = mean(co_ld > 0)) |>
+  ggplot(aes(x = year, y = share_with_leave)) +
+  geom_line() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Year", y = "Share of countries with co-parent leave",
+       title = "Co-parent leave became standard")
+```
+
+## Job-protected leave for mothers
+
+```{r}
+#| fig-cap: "Line chart of the median job-protected leave duration for birth mothers across the 21 countries, 1970 to 2024."
+#| fig-alt: "Line chart of the median job-protected leave for mothers, which rises from about 12 weeks in 1970 to about 52 weeks in 1990 and about 78 weeks from 2000 on."
+eplp |>
+  group_by(year) |>
+  summarize(median_leave = median(jp_ld_m)) |>
+  ggplot(aes(x = year, y = median_leave)) +
+  geom_line() +
+  labs(x = "Year", y = "Median job-protected leave for mothers (weeks)",
+       title = "Job-protected leave for mothers has grown")
+```
+
+## What I found
+
+In 1970 only 5% of the 21 countries (one country) had any co-parent leave, rising to 19% in 1980, 33% in 2000, 71% in 2010 and 90% in 2020 and 2024. The median job-protected leave for birth mothers grew from about 12 weeks in 1970 to about 52 weeks in 1990 and then about 78 weeks from 2000 onward. The country-by-country picture varies a lot: in 2024 several countries (including Germany, France, Spain, Czechia, Slovakia and Estonia) give mothers about 157 weeks (3 years) of job-protected leave, but their co-parent leave ranges from 0 weeks in Germany to 28 weeks in Slovakia. Co-parent leave is still short almost everywhere (a median of about 2 weeks in 2020 and 2024). These are 21 European countries and not all of Europe, and I didn't look at pay, only the duration of the leave.

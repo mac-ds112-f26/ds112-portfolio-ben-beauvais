@@ -148,7 +148,9 @@ Be sure to comment on:
 
 Strong, positive, roughly linear relationship: a county's 2016 Republican share is a very good predictor of its 2020 share.
 The standout outlier state is Utah — its 2016 repub_pct was anomalously low (45.9%, vs. 72.75% in 2012 and 58.13% in 2020) because Utahn independent conservative Evan McMullin split the Republican vote there in 2016.
-So Utah counties sit well above the trend line (higher 2020% than their 2016% would predict \## Exercise 4: Visualizing Trend
+So Utah counties sit well above the trend line (higher 2020% than their 2016% would predict).
+
+## Exercise 4: Visualizing Trend
 
 The trend of the relationship between `repub_pct_20` and `repub_pct_16` is clearly positive and (mostly) linear.
 We can highlight this trend by adding a model "smooth" to the plot:
@@ -164,7 +166,8 @@ ggplot(elections, aes(y = repub_pct_20, x = repub_pct_16)) +
 Construct a new plot that contains the model smooth but does *not* include the individual point glyphs.
 
 ```{r}
-
+ggplot(elections, aes(y = repub_pct_20, x = repub_pct_16)) +
+  geom_smooth()
 ```
 
 #### Part b

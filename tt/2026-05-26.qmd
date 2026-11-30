@@ -1,0 +1,54 @@
+---
+title: "TidyTuesday 2026-05-26: Sustainable Energy for All"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+energy <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-05-26/energy_cleaned.csv")
+```
+
+## Data and question
+
+The SE4ALL database (World Bank) has energy indicators for countries and regional groups from 1990 to 2010. Access to electricity is only recorded in 1990, 2000 and 2010. How did access to electricity change, and where is it lowest? The `country_name` column also contains regions and income groups (for example "World" and "Sub-Saharan Africa"), so I pick those rows by name.
+
+## Access to electricity by region
+
+```{r}
+regions <- c("Sub-Saharan Africa", "Southern Asia", "Northern Africa",
+             "Latin America and Caribbean", "Europe", "World")
+
+access <- energy |>
+  filter(country_name %in% regions, yr %in% c(1990, 2000, 2010)) |>
+  select(country_name, yr, total = access_electricity_total_pop_pct)
+```
+
+```{r}
+#| fig-cap: "Line chart of the percentage of the population with access to electricity in 1990, 2000 and 2010 for the world and five regions."
+#| fig-alt: "Lines for six groups. Europe is near 100 percent throughout, Northern Africa and Latin America rise to above 94 percent, Southern Asia rises from about 52 to 76 percent, and Sub-Saharan Africa is far lowest, rising from about 23 to 32 percent."
+ggplot(access, aes(x = yr, y = total, color = country_name)) +
+  geom_line() +
+  geom_point() +
+  scale_x_continuous(breaks = c(1990, 2000, 2010)) +
+  labs(x = "Year", y = "Population with electricity access (%)", color = NULL,
+       title = "Electricity access by region")
+```
+
+## Rural vs urban access in the world
+
+```{r}
+#| fig-cap: "Grouped bar chart of the share of the world's rural and urban populations with electricity access in 1990, 2000 and 2010."
+#| fig-alt: "Urban access is about 94 to 95 percent in all three years, while rural access rises from about 61 percent in 1990 to 64 percent in 2000 and 70 percent in 2010."
+energy |>
+  filter(country_name == "World", yr %in% c(1990, 2000, 2010)) |>
+  select(yr, Rural = access_electricity_rural_pop_pct, Urban = access_electricity_urban_pop_pct) |>
+  pivot_longer(-yr, names_to = "area", values_to = "access") |>
+  ggplot(aes(x = factor(yr), y = access, fill = area)) +
+  geom_col(position = "dodge") +
+  labs(x = "Year", y = "Population with electricity access (%)", fill = NULL,
+       title = "The rural gap is shrinking")
+```
+
+## What I found
+
+Worldwide, access to electricity went from 75.5% in 1990 to 79.2% in 2000 and 83.1% in 2010. Sub-Saharan Africa is far behind (about 22.9% in 1990 and 31.8% in 2010), while Southern Asia improved a lot (about 51.6% to 75.5%) and Europe and Northern Africa are near universal by 2010. Almost all the world's progress was in rural areas: urban access stayed around 94 to 95%, while rural access rose from 60.7% to 70.2%, though in Sub-Saharan Africa rural access in 2010 was only about 13.7%. This data stops at 2010, so it says nothing about what has happened since.

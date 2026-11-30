@@ -9,3 +9,27 @@ title: "Pre-Class Learning Summaries"
 ## Quarto
 
 ![from qmd4sci.njtierney.com](0810-quarto.jpeg)
+
+## Intro to Data Science
+
+![Mind map for the Intro to Data Science pre-class learning](0909-Intro.png.jpeg)
+
+## RStudio
+
+![Mind map for the RStudio pre-class learning](0914-rstudio.png.jpeg)
+
+## Univariate Viz
+
+![Mind map for the Univariate Viz pre-class learning](0916-univariate.png.jpeg)
+
+## Bivariate Viz
+
+![Mind map for the Bivariate Viz pre-class learning](0921-bivariate.png.jpeg)
+
+## Multivariate Viz
+
+![Mind map for the Multivariate Viz pre-class learning](0928-multivariate.png.jpeg)
+
+## Spatial Viz
+
+![Mind map for the Spatial Viz pre-class learning](Spacial%20Viz.jpeg)

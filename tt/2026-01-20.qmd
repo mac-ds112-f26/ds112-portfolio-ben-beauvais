@@ -1,0 +1,54 @@
+---
+title: "TidyTuesday 2026-01-20: NASA Astronomy Picture of the Day"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+apod <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-01-20/apod.csv")
+```
+
+## Data and question
+
+This is the archive of NASA's [Astronomy Picture of the Day](https://apod.nasa.gov/apod/astropix.html) from 2007 to 2025 (one row per day, with title, explanation, and whether the item is an image or a video). How has the mix of images vs videos changed over time?
+
+```{r}
+apod <- apod |>
+  mutate(year = year(date))
+
+apod |>
+  count(media_type)
+```
+
+## Video share over time
+
+```{r}
+#| fig-cap: "Line chart of the share of APOD entries each year that are videos, from 2007 to 2025."
+#| fig-alt: "Line chart of the yearly share of videos. It is near zero until 2010, jumps to about 6 percent in 2011, rises to about 10 percent around 2021, and ends near 4 percent in 2025."
+apod |>
+  group_by(year) |>
+  summarize(video_share = mean(media_type == "video")) |>
+  ggplot(aes(x = year, y = video_share)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Year", y = "Share of entries that are videos",
+       title = "Videos on APOD, by year")
+```
+
+## Popular subjects in titles
+
+```{r}
+#| fig-cap: "Bar chart of how many APOD titles mention the Moon, galaxies, or nebulae."
+#| fig-alt: "Bar chart with three bars: nebula titles are most common at 722, then Moon at 538 and galaxy at 472."
+tibble(subject = c("Nebula", "Moon", "Galaxy")) |>
+  mutate(titles = map_int(subject, \(s) sum(str_detect(apod$title, regex(s, ignore_case = TRUE))))) |>
+  ggplot(aes(x = titles, y = fct_reorder(subject, titles))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of titles mentioning it", y = NULL,
+       title = "What APOD titles are about")
+```
+
+## What I found
+
+There are 6,888 entries: 6,499 images, 379 videos and 10 of another type. Videos were almost absent until 2010 (under 1% of entries) and then jumped to about 6% in 2011. The video share peaked at about 10% in 2021 and was about 4% in 2025. Titles mentioning a nebula (722) are more common than those mentioning the Moon (538) or a galaxy (472), though a title can mention more than one. About 39% of entries have no copyright listed.

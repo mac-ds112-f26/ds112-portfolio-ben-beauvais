@@ -1,0 +1,53 @@
+---
+title: "TidyTuesday 2026-10-13: Frogs and Toads (AmphibiaWeb)"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+frogs <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-10-13/frogs_and_toads_amphibiaweb.csv")
+```
+
+## Data and question
+
+8,018 frog and toad species (all in the order Anura) from AmphibiaWeb, with taxonomy, countries (`isocc`) and descriptive text. Which families and genera have the most species, and where are they?
+
+```{r}
+frogs |>
+  summarize(species = n(), families = n_distinct(family), genera = n_distinct(genus))
+```
+
+## Species per family
+
+```{r}
+#| fig-cap: "Bar chart of the number of species in the ten families with the most frog and toad species."
+#| fig-alt: "Horizontal bars. Hylidae has the most species with 1,086, followed by Strabomantidae with 840, Microhylidae 768, Bufonidae 666, Ranidae 470, Rhacophoridae 467, Megophryidae 369 and Mantellidae 300."
+frogs |>
+  count(family) |>
+  slice_max(n, n = 10, with_ties = FALSE) |>
+  ggplot(aes(x = n, y = fct_reorder(family, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Species", y = NULL, title = "Frog families with the most species")
+```
+
+## Which countries have the most species?
+
+`isocc` can hold several comma-separated country codes when a species lives in more than one country, so I split it before counting.
+
+```{r}
+#| fig-cap: "Bar chart of the ten countries (ISO codes) with the most frog and toad species."
+#| fig-alt: "Horizontal bars. Brazil (BR) has the most species with about 1,170, followed by Colombia (CO) with about 780, Ecuador (EC) 700, Peru (PE) 680, China (CN) 590, Madagascar (MG) 440, Papua New Guinea (PG) 435 and India (IN) 430."
+frogs |>
+  drop_na(isocc) |>
+  separate_longer_delim(isocc, delim = ",") |>
+  mutate(isocc = str_trim(isocc)) |>
+  count(isocc) |>
+  slice_max(n, n = 10, with_ties = FALSE) |>
+  ggplot(aes(x = n, y = fct_reorder(isocc, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Species recorded", y = "Country code", title = "Frog species by country")
+```
+
+## What I found
+
+There are 8,018 species in 57 families and 504 genera. The family counts are very uneven: the 8 largest families (Hylidae with 1,086, Strabomantidae 840, Microhylidae 768, Bufonidae 666, Ranidae 470, Rhacophoridae 467, Megophryidae 369 and Mantellidae 300) hold about 62% of species, while two families have just one species each (Caligophrynidae and Rhinophrynidae). Diversity is also concentrated in genera: *Pristimantis* alone has 631 species (about 8% of all frogs), the next largest are *Eleutherodactylus* (210) and *Hyperolius* (155), and 101 of the 504 genera have a single species. Brazil has by far the most species (1,173), then Colombia (777), Ecuador (696) and Peru (676), with China (593), Madagascar (443), Papua New Guinea (435) and India (430) the highest outside the Neotropics; the country counts include 205 distinct codes and 31 species have no country listed. These are counts of described species, so they reflect how much each region has been surveyed and how species are split as well as true diversity.
