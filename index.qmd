@@ -1,9 +1,35 @@
 ---
 title: "Welcome"
+title-block-banner: false
 ---
 
+::: {.hero}
+<p class="eyebrow">COMP/STAT 112 · Fall 2026 · Macalester College</p>
 
-Welcome to my online portfolio for COMP/STAT112 course taken at [Macalester College](https://www.macalester.edu/).  Please, use the side bar on the left for navigation.
+<h1 class="hero-title">Ben Beauvais<br>Data Science Portfolio</h1>
+
+<p class="tagline">Visualizing, wrangling and making sense of data, one TidyTuesday at a time.</p>
+
+<div class="chips">
+<span class="chip"><b>47</b> TidyTuesdays</span>
+<span class="chip"><b>12</b> in-class activities</span>
+<span class="chip"><b>R</b> · tidyverse · Quarto</span>
+</div>
+:::
+
+## Explore
+
+```{=html}
+<div class="card-grid">
+<a class="card-link" href="pvj/pvj-01.qmd"><span class="card-emoji">🧭</span><span class="card-title">Personal Viz Journey</span><span class="card-desc">My path through data visualization.</span></a>
+<a class="card-link" href="tt/2026-01-13.qmd"><span class="card-emoji">📊</span><span class="card-title">TidyTuesday</span><span class="card-desc">A weekly dataset analysis for all of 2026, from African languages to IKEA sofas.</span></a>
+<a class="card-link" href="ica/03-univariate-viz.qmd"><span class="card-emoji">🧪</span><span class="card-title">In-Class Activities</span><span class="card-desc">Viz, wrangling, dates, joins, factors, strings and data import.</span></a>
+<a class="card-link" href="pcl/pcl.qmd"><span class="card-emoji">🧠</span><span class="card-title">Pre-Class Learnings</span><span class="card-desc">Mind maps and notes from the readings.</span></a>
+<a class="card-link" href="extra/regime-factor-lab.qmd"><span class="card-emoji">📈</span><span class="card-title">Regime Factor Lab</span><span class="card-desc">An extra project on stock factors across market regimes.</span></a>
+</div>
+```
+
+## A little word cloud
 
 ```{r}
 #| output: false
@@ -39,4 +65,3 @@ ds <- read.csv(here("assets", "msg.csv"))
 
 wordcloud2(data = ds, shape = "cardioid")
 ```
-
