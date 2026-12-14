@@ -78,4 +78,3 @@ title: "Pre-Class Learning Summaries"
 
 ![Mind map for the Communication pre-class learning](1118-communication.png)
 
-*Mind maps from Effective Viz onward were made with help from Claude (Anthropic) based on the course lesson pages.*
