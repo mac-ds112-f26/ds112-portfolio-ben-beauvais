@@ -1,0 +1,43 @@
+---
+title: "TidyTuesday 2026-07-14: Many Penguins"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+penguins <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-14/many_penguins.csv")
+```
+
+## Data and question
+
+Measurements of 93 penguins from 18 species in all six penguin genera, a subset of [AVONET](https://opentraits.org/datasets/avonet.html) (a bird traits database). This is more species than the Palmer penguins from class. How do beak and wing sizes vary across penguin genera?
+
+```{r}
+penguins |>
+  count(genus)
+```
+
+## Beak length and wing length
+
+```{r}
+#| fig-cap: "Scatterplot of beak (culmen) length against wing length in millimetres for 93 penguins, colored by genus."
+#| fig-alt: "Scatterplot with a positive trend. Aptenodytes (emperor and king penguins) are in the upper right with long beaks and wings, while Eudyptula (little penguins) are in the lower left with the shortest of both."
+ggplot(penguins, aes(x = `wing.length`, y = `beak.length_culmen`, color = genus)) +
+  geom_point(size = 2, alpha = 0.8) +
+  labs(x = "Wing length (mm)", y = "Beak (culmen) length (mm)", color = "Genus",
+       title = "Bigger penguins have longer beaks and wings")
+```
+
+```{r}
+penguins |>
+  group_by(genus) |>
+  summarize(birds = n(),
+            mean_beak = mean(`beak.length_culmen`, na.rm = TRUE),
+            mean_wing = mean(`wing.length`, na.rm = TRUE))
+
+cor(penguins$`wing.length`, penguins$`beak.length_culmen`, use = "complete.obs")
+```
+
+## What I found
+
+The 93 birds are 36 Eudyptes (crested penguins), 19 Spheniscus, 17 Pygoscelis, 10 Aptenodytes, 7 Eudyptula and 4 Megadyptes. Wing length and beak length are positively related (correlation about 0.69). Aptenodytes (the emperor and king penguins) are the biggest, with a mean wing of about 174 mm and beak of about 100 mm, while Eudyptula (the little penguin) is the smallest, at about 67 mm and 47.5 mm. Genus alone explains a lot of the size variation, but the genera have very different numbers of birds, and 14 birds are missing a wing length, so I'm cautious about precise comparisons.

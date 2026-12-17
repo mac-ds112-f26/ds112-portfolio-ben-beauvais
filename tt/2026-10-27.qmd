@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-10-27: IKEA Sofas and Their Swedish Places"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-10-27/"
+seating <- read_csv(paste0(base_url, "ikea_seating.csv"))
+places <- read_csv(paste0(base_url, "ikea_places.csv"))
+```
+
+## Data and question
+
+Every sofa and armchair listed on ikea.com in 50 countries (15,393 rows, 2,222 distinct `item_no`s) and a table of the Swedish places that share each product name (178 places, from OpenStreetMap). What kind of places are the products named after, and how does the price of the same item differ between countries?
+
+`name` is missing for 220 rows (I leave those out where I use it).
+
+## What kinds of places are they?
+
+```{r}
+#| fig-cap: "Bar chart of the number of Swedish places in the data by OpenStreetMap place type."
+#| fig-alt: "Horizontal bars. Hamlets are by far the most common with 84 places, then isolated dwellings with 37, villages 13, islets 7, and lakes, towns and peaks with 5 each."
+places |>
+  count(place_type) |>
+  ggplot(aes(x = n, y = fct_reorder(place_type, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Places", y = NULL, title = "What IKEA product names are")
+```
+
+## Is the same product cheaper in some countries?
+
+I look at the 224 items sold in at least 20 countries and compare each country's price in US dollars to that item's median price across countries.
+
+```{r}
+common_items <- seating |>
+  group_by(item_no) |>
+  filter(n_distinct(country) >= 20) |>
+  mutate(relative_price = price_usd / median(price_usd)) |>
+  ungroup()
+```
+
+```{r}
+#| fig-cap: "Dot plot of each country's median price relative to the cross-country median price of the same item, for items sold in at least 20 countries."
+#| fig-alt: "Fifty countries sorted from cheapest to most expensive. Thailand, Japan, the Philippines and South Korea are about 17 to 25 percent below the median, Sweden is about at the median (0.99), the United States is about 29 percent above, and Mexico is the most expensive at about 64 percent above."
+common_items |>
+  group_by(country) |>
+  summarize(relative_price = median(relative_price)) |>
+  ggplot(aes(x = relative_price, y = fct_reorder(country, relative_price))) +
+  geom_point() +
+  geom_vline(xintercept = 1, linetype = "dashed") +
+  labs(x = "Median price relative to the item's median across countries", y = NULL,
+       title = "Same item, different price in USD")
+```
+
+## What I found
+
+Most names are for small places: 84 of the 178 places are hamlets and 37 are isolated dwellings, versus only 13 villages and 5 towns. Of the 109 distinct product names, 100 match a place in the places table, and the places are in 20 Swedish counties, with the most in Västra Götaland (25), Skåne (21), Stockholm (15) and Jönköping (12), and 7 in Kronoberg, the county of Älmhult where IKEA started, so I don't see a clear cluster around Älmhult (counting places per county doesn't account for county size). Some names are sold everywhere (22 are sold in all 50 countries, such as GLOSTAD, GÄVLE and EKHOLMA) while 27 are in 3 countries or fewer. On price, an item's most expensive country costs a median of about 2.2 times its cheapest country (range 1.5 to 4.7 for the 224 items sold in 20+ countries). Mexico (about 64% above the item median), Morocco (45%) and Israel (41%) are the most expensive in dollars, and Thailand, Japan and the Philippines (20 to 25% below) are the cheapest; the US is about 29% above the median and Sweden is right at it. These are listed prices converted to USD using the exchange rates on one day (28 September 2026), so a change in the exchange rate would change the ranking, and prices differ for local reasons like taxes and market pricing.

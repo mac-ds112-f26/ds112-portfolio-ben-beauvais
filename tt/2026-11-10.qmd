@@ -1,0 +1,55 @@
+---
+title: "TidyTuesday 2026-11-10: Evidence-Graded Power Rankings of Fictional Characters"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-11-10/"
+rankings <- read_csv(paste0(base_url, "fiction_rankings.csv"))
+deaths <- read_csv(paste0(base_url, "fiction_deaths.csv"))
+```
+
+## Data and question
+
+From the fan site Cited Feats: power rankings of 547 characters across 21 franchises, where every ranking is backed by citations graded as **shown** (on page or screen), **stated** (a character says so) or **scaled**, and a table of 307 recorded deaths, including whether the death was later undone. The site's rankings and grades are editorial judgments, and the deaths are only those involving ranked characters, so this is a look at the site's evidence, not at the fictional worlds themselves.
+
+Which franchises lean most on "stated" evidence, and which take their deaths back most often?
+
+## How much of each franchise's evidence is only stated?
+
+```{r}
+#| fig-cap: "Bar chart of the percent of citations that are 'stated' (a character says it) rather than shown, for each of the 21 franchises."
+#| fig-alt: "Horizontal bars sorted from low to high. Berserk has the lowest stated share at about 5 percent, then Dragon Ball, Godzilla, Bleach and Star Wars at 16 to 21 percent. Dungeons and Dragons is highest at 87 percent, then Warhammer 40,000 at 70 percent and Pokemon at 62 percent."
+rankings |>
+  group_by(franchise) |>
+  summarize(citations = sum(citations), stated = sum(stated), .groups = "drop") |>
+  mutate(stated_pct = stated / citations) |>
+  ggplot(aes(x = stated_pct, y = fct_reorder(franchise, stated_pct))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of citations that are 'stated'", y = NULL,
+       title = "How much of the evidence is just stated?")
+```
+
+## Which franchises undo their deaths?
+
+I only compare franchises with at least 20 recorded deaths, because the others have too few for a percentage to mean much.
+
+```{r}
+#| fig-cap: "Bar chart of the percent of recorded deaths that were later undone, for franchises with at least 20 recorded deaths."
+#| fig-alt: "Horizontal bars. Marvel has the highest share undone at about 27 percent, then Overlord at 25 percent, Solo Leveling at 23 percent, Final Fantasy at 10 percent, Star Wars at 8 percent, Jujutsu Kaisen at 4 percent and Westeros at 3 percent."
+deaths |>
+  group_by(franchise_slug) |>
+  summarize(deaths = n(), undone_pct = mean(undone), .groups = "drop") |>
+  filter(deaths >= 20) |>
+  ggplot(aes(x = undone_pct, y = fct_reorder(franchise_slug, undone_pct))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of recorded deaths later undone", y = NULL,
+       title = "Which stories take their deaths back")
+```
+
+## What I found
+
+Across the 547 characters, 1,022 of the 1,746 citations are shown (59%) and 722 are stated (41%), with only 2 scaled. The franchises differ a lot: Berserk is almost all shown (95%), while Dungeons & Dragons (87%), Warhammer 40,000 (70%) and Pokémon (62%) rest mostly on statements. That fits what you'd expect for games and rulebooks, which describe power more than they show it, but I haven't tested the medium formally (the `media` column has many combined values like "comic;animation"). Of the 307 recorded deaths, 40 (13%) were undone. Among the 7 franchises with at least 20 recorded deaths, Marvel undoes the most (13 of 49, 27%), followed by Overlord (5 of 20, 25%) and Solo Leveling (9 of 39, 23%), and Westeros the least (2 of 67, 3%). Sung Jinwoo from Solo Leveling has the most recorded kills (12). Note that 56 characters have no rank (all of them `eligible == FALSE`), that the citation counts in the rankings (1,746) differ from the rows in the citations file (1,813), so I haven't tried to reconcile them, and that a few franchises have only one or two recorded deaths.

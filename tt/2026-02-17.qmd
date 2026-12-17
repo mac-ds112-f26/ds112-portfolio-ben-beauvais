@@ -1,0 +1,36 @@
+---
+title: "TidyTuesday 2026-02-17: Agricultural Production in New Zealand"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+nz <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-02-17/dataset.csv")
+```
+
+## Data and question
+
+Annual agricultural statistics for New Zealand (years ended June, 1935 to 2024) from [Figure.NZ](https://figure.nz/table/TSQ8lkuKnyzfERF3). The accompanying article is about the gap between people and sheep closing. How have livestock numbers changed over time?
+
+```{r}
+livestock <- nz |>
+  filter(measure %in% c("Total Sheep",
+                        "Total Dairy Cattle (including Bobby Calves)",
+                        "Total Beef Cattle")) |>
+  mutate(measure = str_remove(measure, " \\(including Bobby Calves\\)"))
+```
+
+## Livestock over time
+
+```{r}
+#| fig-cap: "Line chart of total sheep, dairy cattle and beef cattle in New Zealand by year, 1935 to 2024."
+#| fig-alt: "Line chart of livestock numbers. Total sheep rise from about 29 million in 1935 to a peak of 70 million in 1982, then fall to about 24 million in 2024. Dairy cattle rise to about 6.7 million in 2014 and then dip, and beef cattle stay far below sheep."
+ggplot(livestock, aes(x = year_ended_june, y = value / 1e6, color = measure)) +
+  geom_line() +
+  labs(x = "Year ended June", y = "Animals (millions)", color = NULL,
+       title = "New Zealand's sheep numbers have fallen sharply")
+```
+
+## What I found
+
+Total sheep grew from about 29.1 million in 1935 to a peak of 70.3 million in 1982, and have since fallen to about 23.6 million in 2024, a drop of about two thirds from the peak. Dairy cattle went the other way for a long time, from about 3.4 million in 1990 to a peak of 6.7 million in 2014, and were 5.8 million in 2024. Beef cattle are the smallest group of the three (3.7 million in 2024). The data has no human population, so I can't compute the people-to-sheep ratio from this dataset alone; the article uses outside population figures. Some measures start in different years (for example, beef cattle begin later than sheep), so lines do not all begin in 1935.

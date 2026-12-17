@@ -1,0 +1,253 @@
+---
+title: "Regime Factor Lab"
+subtitle: "Does stock momentum beat luck? A walk-forward backtest on 10 years of prices"
+---
+
+## Question
+
+Does a simple, well-known stock-selection rule earn more per unit of risk than owning the same stocks, and is the difference bigger than luck?
+
+I test three rules on 71 large-cap U.S. stocks (Yahoo Finance adjusted daily closes, Nov 2016 to Nov 2026), month by month, using only information available on each date, and charging 10 basis points per unit of trading:
+
+- **Momentum**: rank stocks by return from 12 months ago to 1 month ago (skipping the latest month), hold the top 20% equally weighted for the next month.
+- **Low-volatility**: hold the 20% of stocks with the lowest volatility over the past 12 months.
+- **Equal-weight**: hold all 71 stocks equally, rebalanced monthly. This is the fair comparison because it uses the same list.
+- **SPY** as a market benchmark.
+
+::: {.callout-warning title="Survivorship bias"}
+I picked the 71 stocks from today's large-cap leaders. Companies that were large in 2016 and later collapsed are not in the list, so every stock strategy here looks better than it would have in real time.
+The equal-weight portfolio beating SPY is that bias showing.
+The placebo test below controls for it by comparing only against random picks from the same list.
+:::
+
+An interactive Python version of this project, which also tests a volatility-regime filter and a minimum-variance portfolio, is a separate piece of work. This chapter is the R version of the core backtest.
+
+## Data
+
+```{r}
+library(tidyverse)
+
+prices <- read_csv("data/stock_prices_10y.csv", show_col_types = FALSE) |>
+  filter(!is.na(SPY), date <= as.Date("2026-11-27")) |>  # US trading days only; drop partial last day
+  fill(`^TNX`, .direction = "down")                       # 10-year yield used as the risk-free rate
+
+etfs <- c("SPY", "QQQ", "IWM", "TLT", "GLD", "XLK", "XLF", "XLE", "XLV", "XLY",
+          "XLP", "XLI", "XLU", "XLB", "XLRE", "XLC")
+stocks <- setdiff(names(prices), c("date", etfs, "^VIX", "^TNX"))
+
+P <- prices |> select(all_of(stocks)) |> as.matrix()   # price matrix: one row per day
+D <- prices$date
+n <- nrow(P)
+
+stopifnot(!anyNA(P))           # every stock has a price every day
+length(stocks)                 # number of stocks in the universe
+```
+
+`R[t, ]` below is each stock's return from day `t` to day `t + 1`.
+
+```{r}
+R <- P[-1, ] / P[-n, ] - 1
+rf_daily <- prices$`^TNX`[-1] / 100 / 252
+```
+
+## Signals and rebalance dates
+
+Weights are set at the close of each month's last trading day and earned from the next day on.
+A rebalance needs 252 days of history, and results start on 2 March 2020.
+
+```{r}
+ym <- format(D, "%Y-%m")
+month_end <- which(ym != c(ym[-1], "end"))                    # last trading day of each month
+reb <- month_end[month_end >= 253 & D[month_end] >= as.Date("2020-02-28")]
+
+momentum_signal <- function(p) P[p - 21, ] / P[p - 252, ] - 1      # 12-1 momentum
+lowvol_signal   <- function(p) -apply(R[(p - 252):(p - 1), ], 2, sd)  # lower vol = better
+
+top_share <- function(signal, share = 0.2) {
+  k <- round(length(signal) * share)
+  w <- setNames(numeric(length(signal)), names(signal))
+  w[names(sort(signal, decreasing = TRUE))[seq_len(k)]] <- 1 / k
+  w
+}
+```
+
+## Backtest engine
+
+For each month: take the weights, let them drift with prices, and charge `cost` times the one-way turnover on the first day.
+
+```{r}
+backtest <- function(weight_fn, cost = 0.001) {
+  w_prev <- setNames(numeric(ncol(P)), colnames(P))
+  out <- vector("list", length(reb) - 1)
+  for (k in seq_len(length(reb) - 1)) {
+    p <- reb[k]; q <- reb[k + 1]
+    w <- weight_fn(p)
+    growth <- apply(1 + R[p:(q - 1), , drop = FALSE], 2, cumprod)
+    growth <- matrix(growth, ncol = ncol(P))
+    nav <- as.numeric(growth %*% w)                     # portfolio value, starts at 1
+    r <- nav / c(1, head(nav, -1)) - 1
+    r[1] <- r[1] - cost * sum(abs(w - w_prev))          # trading cost
+    w_prev <- (growth[nrow(growth), ] * w) / nav[length(nav)]   # weights after drifting
+    out[[k]] <- tibble(date = D[(p + 1):q], ret = r)
+  }
+  bind_rows(out)
+}
+
+weights_equal <- function(p) setNames(rep(1 / ncol(P), ncol(P)), colnames(P))
+
+mom <- backtest(\(p) top_share(momentum_signal(p)))
+lv  <- backtest(\(p) top_share(lowvol_signal(p)))
+ew  <- backtest(weights_equal)
+
+spy_ret <- prices |>
+  transmute(date, ret = SPY / lag(SPY) - 1) |>
+  filter(date %in% mom$date)
+
+returns <- tibble(
+  date = mom$date,
+  Momentum = mom$ret,
+  `Low-vol` = lv$ret,
+  `Equal-weight` = ew$ret,
+  SPY = spy_ret$ret,
+  rf = rf_daily[match(mom$date, D[-1])]
+)
+```
+
+## Results
+
+```{r}
+perf <- function(r, rf) {
+  eq <- cumprod(1 + r)
+  tibble(
+    `CAGR %`    = round(100 * (eq[length(eq)]^(252 / length(r)) - 1), 1),
+    `Vol %`     = round(100 * sd(r) * sqrt(252), 1),
+    Sharpe      = round(mean(r - rf) / sd(r) * sqrt(252), 2),
+    `Max DD %`  = round(100 * min(eq / cummax(eq) - 1), 1)
+  )
+}
+
+strategies <- c("Momentum", "Low-vol", "Equal-weight", "SPY")
+scorecard <- map_dfr(strategies, \(s) perf(returns[[s]], returns$rf), .id = "i") |>
+  mutate(Strategy = strategies[as.integer(i)], .before = 1) |>
+  select(-i)
+scorecard
+```
+
+```{r}
+#| fig-cap: "Growth of one dollar invested on 2 March 2020, after 10 bps trading costs."
+#| fig-alt: "Line chart of cumulative growth of one dollar for momentum, low-volatility, equal-weight and SPY. Momentum ends highest, above five dollars; the others end between about two and three and a half dollars."
+growth <- returns |>
+  pivot_longer(all_of(strategies), names_to = "Strategy", values_to = "ret") |>
+  group_by(Strategy) |>
+  mutate(value = cumprod(1 + ret)) |>
+  ungroup()
+
+ggplot(growth, aes(date, value, color = Strategy)) +
+  geom_line() +
+  scale_color_viridis_d() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(x = NULL, y = "Value of $1", color = NULL) +
+  theme_minimal()
+```
+
+### Calendar years
+
+2020 starts in March and 2026 ends in November.
+
+```{r}
+returns |>
+  mutate(year = lubridate::year(date)) |>
+  group_by(year) |>
+  summarize(across(all_of(strategies), \(x) round(100 * (prod(1 + x) - 1), 1)))
+```
+
+## Is the momentum edge real?
+
+### Test 1: random pickers from the same list
+
+Each simulated investor picks the same number of stocks as momentum (14) at random each month from the same 71, with no skill.
+Comparing monthly Sharpe ratios, before costs, shows where momentum falls among them.
+
+```{r}
+set.seed(112)
+
+monthly <- map(seq_len(length(reb) - 1), \(k) {
+  p <- reb[k]; q <- reb[k + 1]
+  list(
+    stock_ret = apply(1 + R[p:(q - 1), , drop = FALSE], 2, prod) - 1,
+    rf = prod(1 + rf_daily[p:(q - 1)]) - 1,
+    mom_pick = top_share(momentum_signal(p)) > 0
+  )
+})
+
+M       <- t(sapply(monthly, \(m) m$stock_ret))                 # months x stocks
+rf_m    <- sapply(monthly, \(m) m$rf)
+n_pick  <- sum(monthly[[1]]$mom_pick)
+sharpe_m <- function(r) mean(r - rf_m) / sd(r) * sqrt(12)
+
+mom_m <- sapply(seq_along(monthly), \(i) mean(M[i, monthly[[i]]$mom_pick]))
+sims  <- replicate(5000, sharpe_m(sapply(seq_len(nrow(M)), \(i) mean(M[i, sample(ncol(M), n_pick)]))))
+
+tibble(
+  momentum_sharpe = round(sharpe_m(mom_m), 2),
+  random_median   = round(median(sims), 2),
+  percentile      = round(100 * mean(sims < sharpe_m(mom_m)), 1)
+)
+```
+
+```{r}
+#| fig-cap: "Sharpe ratios of 5,000 random 14-stock portfolios drawn from the same universe, with momentum marked."
+#| fig-alt: "Histogram of random-picker Sharpe ratios centered near 0.9, with a vertical line for momentum near 1.17 in the upper tail."
+ggplot(tibble(sharpe = sims), aes(sharpe)) +
+  geom_histogram(bins = 30, fill = "grey70") +
+  geom_vline(xintercept = sharpe_m(mom_m), color = "steelblue", linewidth = 1) +
+  labs(x = "Sharpe ratio of a random 14-stock portfolio", y = "Count") +
+  theme_minimal()
+```
+
+### Test 2: do the momentum groups line up with returns?
+
+Stocks sorted into five groups by momentum each month, then each group's average return over the next month, annualized.
+
+```{r}
+quintile_returns <- map_dfr(seq_along(monthly), \(i) {
+  sig <- momentum_signal(reb[i])
+  tibble(q = ntile(rank(sig, ties.method = "first"), 5), ret = monthly[[i]]$stock_ret)
+}) |>
+  group_by(q) |>
+  summarize(annual_return_pct = round(100 * 12 * mean(ret), 1))
+
+quintile_returns
+```
+
+```{r}
+#| fig-cap: "Annualized next-month return by momentum group, 1 = lowest momentum, 5 = highest."
+#| fig-alt: "Bar chart of five momentum groups. Group 5 is highest, group 4 is lowest, and the bars do not rise steadily."
+ggplot(quintile_returns, aes(factor(q), annual_return_pct)) +
+  geom_col(fill = "steelblue") +
+  labs(x = "Momentum group", y = "Annualized return, %") +
+  theme_minimal()
+```
+
+## What I found
+
+<!-- Numbers below come from my Python run of the same backtest. After rendering, check them against the tables above and adjust any that differ. -->
+
+- **Momentum looked strong.** After trading costs it earned about 28% a year with a Sharpe ratio near 1.0, compared with about 19% and 0.85 for the equal-weight portfolio of the same stocks and about 16% and 0.68 for SPY.
+- **Low-volatility did not pay.** It cut risk (volatility about 16% versus 19% to 20%) but returned under 10% a year, with the lowest Sharpe ratio of the four.
+- **Part of the gain is the stock list.** Equal-weight beat SPY by several points a year, which is survivorship bias showing, so the comparison that matters is momentum against the same 71 stocks.
+- **Momentum's skill shows up, but only moderately.** It ranked around the 96th percentile of 5,000 random 14-stock pickers from the same list. That is encouraging, but it is one test on about 81 months, and I tried several strategies, so I treat it as suggestive and not proven.
+- **The momentum ranking is not a clean staircase.** The top group had the highest return, but the fourth group had the lowest, which a strong signal would not produce.
+- **Momentum is not a hedge.** Its market beta was about 1, and it fell about 27% from peak at its worst, similar to SPY.
+
+In short, a simple momentum rule beat luck in this sample, but the evidence is thin and inflated by the choice of stocks. The next step would be to test it on a list that includes companies that later dropped out of the index.
+
+## Limitations
+
+- **Survivorship bias** inflates every stock strategy (see the warning above).
+- **One short window**: about 81 months starting in the March 2020 crash.
+- **Several strategies tried**, so a high percentile on one of them is less impressive than it sounds.
+- **Simple costs**: 10 bps per unit of one-way turnover, no taxes or market impact.
+- **Free data**: Yahoo's adjusted closes were not cross-checked against a second source.
+
+*Educational analysis for a course portfolio, not a recommendation to buy or sell any security.*

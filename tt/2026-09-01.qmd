@@ -1,0 +1,49 @@
+---
+title: "TidyTuesday 2026-09-01: World Castles, Fortresses and Palaces"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+castles <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-09-01/world_castles.csv")
+```
+
+## Data and question
+
+5,793 castles, fortresses, palaces and ruins in 138 countries from the Castlemap project (originally from Wikidata). Which countries have the most, and are palaces newer than fortresses?
+
+About 38% of landmarks have no construction year (`year` is `NA`), and some years are very old estimates (34 are negative, i.e. BC), so I only use landmarks with a year of 500 or later for the age question.
+
+```{r}
+castles |>
+  count(category, sort = TRUE)
+```
+
+## Which countries have the most?
+
+```{r}
+#| fig-cap: "Bar chart of the ten countries with the most castles, fortresses, palaces and ruins in the data."
+#| fig-alt: "Horizontal bars. France has 351, Italy 350 and Germany 349, followed by Japan at 297, Spain 230, Poland 217 and then England, Austria and Czech Republic at 182 each, with India at 156."
+castles |>
+  count(country) |>
+  slice_max(n, n = 10, with_ties = FALSE) |>
+  ggplot(aes(x = n, y = fct_reorder(country, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Landmarks in the data", y = NULL, title = "Countries with the most castles")
+```
+
+## Are palaces newer?
+
+```{r}
+#| fig-cap: "Boxplots of construction year for each landmark category, for landmarks built in 500 or later."
+#| fig-alt: "Four boxplots. Castles and ruins have median years around 1350 and 1300, while fortresses and palaces have later medians around 1670 and 1720."
+castles |>
+  filter(year >= 500) |>
+  ggplot(aes(x = year, y = category)) +
+  geom_boxplot() +
+  labs(x = "Year built", y = NULL, title = "Palaces are the newest type")
+```
+
+## What I found
+
+France (351), Italy (350) and Germany (349) are nearly tied for the most landmarks, with Japan (297) fourth. Palaces are the newest type: among landmarks with a year of 500 or later, the median is 1717 for palaces and 1673 for fortresses, vs 1350 for castles and 1300 for ruins. So yes, palaces are newer than fortresses, by about 44 years at the median. The country counts reflect how much of each country's heritage is on Wikidata with coordinates, so they measure documentation as much as the real number of castles. Also, years are missing for 38% of landmarks (23% of palaces, 44% of castles), so the age comparison only covers the ones with known dates. The most-read landmark is the Great Wall of China (about 1.44 million pageviews), ahead of Neuschwanstein (876 thousand).

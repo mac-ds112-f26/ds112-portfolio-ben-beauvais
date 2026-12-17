@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-02-24: Science Foundation Ireland Grants"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+grants <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-02-24/sfi_grants.csv")
+```
+
+## Data and question
+
+Historical grant commitments from Science Foundation Ireland, from [data.gov.ie](https://data.gov.ie/dataset/science-foundation-ireland-grants-commitments): 7,269 grants starting between 2001 and 2025. Which research bodies receive the most funding, and how has total funding changed by start year?
+
+Note that `current_total_commitment` has at least one negative value (the minimum is -5,000,000), probably a reduced or cancelled commitment, so totals are net amounts. I assume the amounts are in euros, but the data doesn't say.
+
+```{r}
+grants <- grants |>
+  mutate(start_year = year(start_date))
+
+sum(grants$current_total_commitment) / 1e9
+```
+
+## Funding by research body
+
+```{r}
+#| fig-cap: "Bar chart of total committed funding (millions) for the six research bodies with the most funding."
+#| fig-alt: "Horizontal bar chart of total commitments. Trinity College Dublin is highest at about 972 million, then University College Dublin at about 753 million, University of Galway, University College Cork, University of Limerick and Tyndall National Institute."
+grants |>
+  group_by(research_body) |>
+  summarize(total = sum(current_total_commitment)) |>
+  slice_max(total, n = 6) |>
+  ggplot(aes(x = total / 1e6, y = fct_reorder(research_body, total))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Total commitment (millions)", y = NULL,
+       title = "Trinity and UCD receive the most")
+```
+
+## Funding by start year
+
+2025 has only one grant, so I leave it out of the yearly plot.
+
+```{r}
+#| fig-cap: "Column chart of total grant commitments by the year the grant started, 2001 to 2024."
+#| fig-alt: "Column chart by start year. Totals are uneven from year to year, with peaks in 2007 at about 299 million, 2013 at about 335 million and 2019 at about 469 million."
+grants |>
+  filter(start_year <= 2024) |>
+  group_by(start_year) |>
+  summarize(total = sum(current_total_commitment)) |>
+  ggplot(aes(x = start_year, y = total / 1e6)) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Grant start year", y = "Total commitment (millions)",
+       title = "Funding by start year is uneven")
+```
+
+## What I found
+
+The grants add up to about 4.18 billion in commitments. Trinity College Dublin has the largest total (about 972 million), then University College Dublin (753 million), University of Galway (539 million) and University College Cork (497 million). By start year the totals are lumpy rather than a steady trend, with peaks in 2007, 2013 and 2019 (about 469 million, the highest). That could reflect when big programmes were awarded, which this data doesn't tell me. The most common programme is Research Frontiers (888 grants), and the typical grant is small (median about 124,000) compared with the mean (about 575,000), so a few very large grants drive the totals.

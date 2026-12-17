@@ -1,0 +1,53 @@
+---
+title: "TidyTuesday 2026-07-21: Near-Death Experiences (NDERF)"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+nde <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-21/nde_experiences.csv")
+```
+
+## Data and question
+
+589 self-reported near-death experience (NDE) records from the [Near Death Experience Research Foundation](https://nderf.org/). These are accounts people chose to submit, so they are not a random sample of anyone. Each has a Greyson NDE Scale score (0 to 32, where 7 or higher counts as a validated NDE per the data dictionary) and flags for themes detected by AI in the narrative. How are the scores distributed and which themes are most common?
+
+## Greyson scores
+
+```{r}
+#| fig-cap: "Histogram of Greyson NDE scale scores, with a dashed line at the threshold of 7."
+#| fig-alt: "Histogram that is heavily right-skewed. Most records have scores between 0 and 3, and few reach the dashed line at 7, with a thin tail up to 27."
+ggplot(nde, aes(x = greyson_score)) +
+  geom_histogram(binwidth = 1, boundary = 0, color = "white") +
+  geom_vline(xintercept = 7, linetype = "dashed") +
+  labs(x = "Greyson score (0 to 32)", y = "Records",
+       title = "Most reports score low on the Greyson scale")
+```
+
+```{r}
+nde |>
+  summarize(median = median(greyson_score, na.rm = TRUE),
+            mean = mean(greyson_score, na.rm = TRUE),
+            share_7_plus = mean(greyson_score >= 7, na.rm = TRUE))
+```
+
+## Themes detected in the narratives
+
+```{r}
+#| fig-cap: "Bar chart of the share of narratives in which AI detected each theme."
+#| fig-alt: "Horizontal bar chart. Confirmed clinical death is flagged in about 90 percent of narratives and out-of-body experience in about 57 percent, followed by unity at 16 percent, ESP at 15 percent, hellish imagery at 8 percent, world future at 5 percent, past lives at 3 percent and aliens at under 1 percent."
+nde |>
+  select(starts_with("ai_")) |>
+  summarize(across(everything(), mean)) |>
+  pivot_longer(everything(), names_to = "theme", values_to = "share") |>
+  mutate(theme = str_remove(theme, "ai_")) |>
+  ggplot(aes(x = share, y = fct_reorder(theme, share))) +
+  geom_col(fill = "#1482FA") +
+  scale_x_continuous(labels = scales::percent) +
+  labs(x = "Share of narratives", y = NULL,
+       title = "Themes detected by AI")
+```
+
+## What I found
+
+Of the 589 records, 532 are classified as NDE, 339 are from women and 250 from men, and 390 are from the United States. The typical Greyson score is low (median 2, mean about 3.0) and only about 9% of records score 7 or higher, even though they are all in an NDE database. For themes, the AI flagged confirmed clinical death in about 90% of narratives and an out-of-body experience in about 57%, while hellish imagery (about 8%) and alien encounters (under 1%) are rare. The themes come from an AI reading the text and were not checked by me, so they might be wrong in places, and since people self-select to share, none of this tells us how common near-death experiences are.

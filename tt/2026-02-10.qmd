@@ -1,0 +1,54 @@
+---
+title: "TidyTuesday 2026-02-10: The 2026 Winter Olympics"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+schedule <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-02-10/schedule.csv")
+```
+
+## Data and question
+
+The schedule of the Milano-Cortina 2026 Winter Olympics (one row per session of an event, from 2026-02-04 to 2026-02-22). Which sports have the most medal events, and how are the medal events spread across the Games?
+
+```{r}
+medals <- schedule |>
+  filter(is_medal_event)
+
+# Distinct medal events (an event can have several sessions)
+n_distinct(medals$event_code)
+nrow(medals)
+```
+
+## Medal events by sport
+
+```{r}
+#| fig-cap: "Bar chart of the number of medal events for the eight sports with the most."
+#| fig-alt: "Horizontal bar chart of medal events by sport. Freestyle skiing has the most with 15, then speed skating with 14, cross-country skiing with 12, and biathlon and snowboard with 11 each."
+medals |>
+  group_by(discipline_name) |>
+  summarize(events = n_distinct(event_code)) |>
+  slice_max(events, n = 8) |>
+  ggplot(aes(x = events, y = fct_reorder(discipline_name, events))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Medal events", y = NULL, title = "Sports with the most medal events")
+```
+
+## Medal events by day
+
+```{r}
+#| fig-cap: "Column chart of how many distinct medal events have a session on each day of the Games."
+#| fig-alt: "Column chart by date. Few medal events are held on February 6, the number rises to a peak of 26 on February 11, stays above 20 through February 21, and falls to 14 on the last day."
+medals |>
+  group_by(date) |>
+  summarize(events = n_distinct(event_code)) |>
+  ggplot(aes(x = as.Date(date), y = events)) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Date", y = "Medal events with a session that day",
+       title = "Medal events through the Games")
+```
+
+## What I found
+
+The schedule has 1,866 sessions, of which 344 are medal sessions covering 116 distinct medal events (246 sessions are training). Freestyle skiing has the most medal events (15), then speed skating (14) and cross-country skiing (12). The number of medal events with a session each day peaks at 26 on February 11 and stays at 20 or more most days through February 21. A medal event can have more than one session (e.g. qualification and final), so the daily counts are events with a session that day, not medals awarded.

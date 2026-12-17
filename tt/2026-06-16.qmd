@@ -1,0 +1,64 @@
+---
+title: "TidyTuesday 2026-06-16: UK Baby Names"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-06-16/"
+england <- read_csv(paste0(base_url, "england_wales_names.csv"))
+scotland <- read_csv(paste0(base_url, "scotland_names.csv"))
+```
+
+## Data and question
+
+Baby names given in England and Wales (1996 to 2024) from the ONS, and in Scotland (1974 to 2025) from National Records of Scotland. How have the most popular names in England and Wales changed since 1996?
+
+```{r}
+england |>
+  filter(Year == 2024) |>
+  group_by(Sex) |>
+  slice_max(Number, n = 5)
+```
+
+## Boys' names
+
+I take the five most common boys' names in 2024 and follow them back to 1996.
+
+```{r}
+#| fig-cap: "Line chart of the number of baby boys given each of the five most popular 2024 boys' names in England and Wales, 1996 to 2024."
+#| fig-alt: "Line chart. Muhammad and Noah rise from a few hundred or less in 1996 to above 4,000 and 5,000 by 2024, while Oliver peaks at over 8,000 around 2010 and falls back to about 3,500."
+top_boys <- england |>
+  filter(Year == 2024, Sex == "Boy") |>
+  slice_max(Number, n = 5) |>
+  pull(Name)
+
+england |>
+  filter(Sex == "Boy", Name %in% top_boys) |>
+  ggplot(aes(x = Year, y = Number, color = Name)) +
+  geom_line() +
+  labs(x = "Year", y = "Babies given the name", color = NULL,
+       title = "Today's top boys' names, 1996 to 2024")
+```
+
+## Girls' names
+
+```{r}
+#| fig-cap: "Line chart of the number of baby girls given each of the five most popular 2024 girls' names in England and Wales, 1996 to 2024."
+#| fig-alt: "Line chart. Olivia, Amelia, Lily, Isla and Ivy, with Amelia and Lily rising from under 1,000 in 1996 to well over 2,000 in 2024, and Olivia staying the most popular in 2024 at about 2,800."
+top_girls <- england |>
+  filter(Year == 2024, Sex == "Girl") |>
+  slice_max(Number, n = 5) |>
+  pull(Name)
+
+england |>
+  filter(Sex == "Girl", Name %in% top_girls) |>
+  ggplot(aes(x = Year, y = Number, color = Name)) +
+  geom_line() +
+  labs(x = "Year", y = "Babies given the name", color = NULL,
+       title = "Today's top girls' names, 1996 to 2024")
+```
+
+## What I found
+
+In England and Wales in 2024 the top boys' names are Muhammad (5,721 babies), Noah (4,139), Oliver (3,492), Arthur and Leo, and the top girls' names are Olivia (2,761), Amelia (2,448), Lily, Isla and Ivy. Names change a lot over 30 years: in 1996 the top boys' names were Jack (10,779), Daniel and Thomas, and the top girls' names were Sophie, Chloe and Jessica. Muhammad grew from 441 in 1996 to 5,721 in 2024, Noah from 137 to 4,139, and Jack fell from 10,779 to 1,711. In Scotland in 2025 the top boys' names are Noah (318), Luca and Rory, and the top girls' names are Freya (268), Isla and Olivia. A name is counted by its exact spelling (e.g. Muhammad and Mohammed are separate), so popularity of a name across spellings is understated, and the datasets cover different years so I don't directly compare countries.

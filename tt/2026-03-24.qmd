@@ -1,0 +1,53 @@
+---
+title: "TidyTuesday 2026-03-24: One Million Digits of Pi"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+pi_digits <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-03-24/pi_digits.csv")
+```
+
+## Data and question
+
+The first million decimals of pi (plus the leading 3, so 1,000,001 digits). Is each digit equally likely?
+
+## How often does each digit appear?
+
+```{r}
+#| fig-cap: "Bar chart of how many times each digit 0 to 9 appears in the first million decimals of pi."
+#| fig-alt: "Ten bars, one for each digit, all very close to 100,000. Digit 5 is the most common at about 100,359 and digit 6 the least common at about 99,548."
+digit_counts <- pi_digits |>
+  count(digit)
+
+ggplot(digit_counts, aes(x = factor(digit), y = n)) +
+  geom_col(fill = "#1482FA") +
+  geom_hline(yintercept = nrow(pi_digits) / 10, linetype = "dashed") +
+  labs(x = "Digit", y = "Count",
+       title = "Every digit appears about 100,000 times")
+```
+
+## Is the difference more than chance?
+
+```{r}
+chisq.test(digit_counts$n)
+```
+
+## Average digit as we go
+
+```{r}
+#| fig-cap: "Line chart of the running average of digits of pi, converging to 4.5."
+#| fig-alt: "Line chart of the cumulative mean of the digits. It moves around at first and then settles very close to 4.5."
+pi_digits |>
+  mutate(running_mean = cummean(digit)) |>
+  filter(digit_position %% 1000 == 0) |>
+  ggplot(aes(x = digit_position, y = running_mean)) +
+  geom_line() +
+  geom_hline(yintercept = 4.5, linetype = "dashed") +
+  labs(x = "Digit position", y = "Running average of the digits",
+       title = "The average digit settles at 4.5")
+```
+
+## What I found
+
+Each digit shows up close to 100,000 times. The most common is 5 (100,359 times) and the least common is 6 (99,548), which is under 1% off. A chi-square test gives a statistic of about 5.5 on 9 degrees of freedom with a p-value of about 0.79, so there is no evidence that the digits are not evenly spread. If digits were uniform on 0 to 9, the average would be 4.5, and the running average settles very close to it. This only checks digit frequencies; it doesn't show pi is "normal" (that's an unproven math question).

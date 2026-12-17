@@ -1,0 +1,60 @@
+---
+title: "TidyTuesday 2026-03-17: Salmonid Mortality"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-03-17/"
+losses <- read_csv(paste0(base_url, "monthly_losses_data.csv"))
+mortality <- read_csv(paste0(base_url, "monthly_mortality_data.csv"))
+```
+
+## Data and question
+
+Monthly mortality and losses of farmed salmon and rainbow trout in Norway, 2020 to 2025, from the Norwegian Veterinary Institute's [Laksetap app](https://apps.vetinst.no/laksetap/). The data has country, county and production-area levels, so adding all rows would count the same fish up to three times. I use only the `country` level. How have losses changed by year, what kinds of losses are there, and is there a seasonal pattern in mortality?
+
+```{r}
+losses_country <- losses |>
+  filter(geo_group == "country") |>
+  mutate(year = year(date))
+
+mortality_country <- mortality |>
+  filter(geo_group == "country") |>
+  mutate(month = month(date, label = TRUE))
+```
+
+## Losses by year
+
+```{r}
+#| fig-cap: "Column chart of total yearly fish losses in Norway for salmon and rainbow trout, 2020 to 2025."
+#| fig-alt: "Two-panel column chart. Salmon losses are between 60 and 71 million fish a year, peaking in 2023, while rainbow trout losses are about 3 million a year."
+losses_country |>
+  group_by(species, year) |>
+  summarize(losses = sum(losses), .groups = "drop") |>
+  ggplot(aes(x = year, y = losses / 1e6)) +
+  geom_col(fill = "#1482FA") +
+  facet_wrap(~ species, scales = "free_y") +
+  labs(x = "Year", y = "Fish lost (millions)",
+       title = "Yearly losses of farmed fish in Norway")
+```
+
+## Seasonal mortality
+
+```{r}
+#| fig-cap: "Line chart of the average monthly median mortality for salmon, by month of the year."
+#| fig-alt: "Line chart by month. Salmon mortality is highest in winter and early spring at about 0.7 in March, and lowest in summer at about 0.4 in July."
+mortality_country |>
+  filter(species == "salmon") |>
+  group_by(month) |>
+  summarize(mortality = mean(median)) |>
+  ggplot(aes(x = month, y = mortality, group = 1)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Month", y = "Average of monthly median mortality",
+       title = "Salmon mortality is lowest in summer")
+```
+
+## What I found
+
+At the country level, salmon losses run between about 60 million (2020) and 71 million (2023) fish a year, and rainbow trout around 3 million. Salmon losses are about 85% dead fish, 5% discarded and 10% "other", while escaped fish are a tiny share (about 128,000 of about 396 million lost). Mortality for salmon is lowest in summer (about 0.39 in July) and highest in March (about 0.73). The data says "median mortality" without a unit, so I'm only comparing months with each other, and losses depend on how many fish are farmed, so more losses doesn't necessarily mean a higher death rate.

@@ -1,0 +1,53 @@
+---
+title: "TidyTuesday 2026-04-21: Global Health Spending"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+financing <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-04-21/financing_schemes.csv")
+```
+
+## Data and question
+
+The WHO Global Health Expenditure Database, with health spending by country and year (2000 to 2023). I look at `hf3_che`, the share of a country's health spending paid directly by households out of pocket. How has the typical out-of-pocket share changed, and where is it highest?
+
+```{r}
+oop <- financing |>
+  filter(indicator_code == "hf3_che")
+
+n_distinct(oop$country_name)
+```
+
+## Typical out-of-pocket share over time
+
+```{r}
+#| fig-cap: "Line chart of the median out-of-pocket share of health spending across countries, by year from 2000 to 2023."
+#| fig-alt: "Line chart that falls from about 38 percent in 2000 to about 26 percent in 2020, then edges up to about 28 percent in 2022 and 2023."
+oop |>
+  group_by(year) |>
+  summarize(median_share = median(value)) |>
+  ggplot(aes(x = year, y = median_share)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Year", y = "Median out-of-pocket share of health spending (%)",
+       title = "The typical out-of-pocket share has fallen")
+```
+
+## Highest out-of-pocket shares in 2023
+
+```{r}
+#| fig-cap: "Bar chart of the ten countries with the highest out-of-pocket share of health spending in 2023."
+#| fig-alt: "Horizontal bar chart of the ten highest countries, from Armenia at about 80 percent, Bangladesh at about 79 percent, and Turkmenistan at about 77 percent."
+oop |>
+  filter(year == 2023) |>
+  slice_max(value, n = 10) |>
+  ggplot(aes(x = value, y = fct_reorder(country_name, value))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Out-of-pocket share of health spending (%)", y = NULL,
+       title = "Highest out-of-pocket shares, 2023")
+```
+
+## What I found
+
+The data covers 195 countries. The median country paid about 38% of health spending out of pocket in 2000, falling to about 30% in 2010 and about 26% in 2020, then about 27.5% in 2023. In 2023 the highest shares were in Armenia (about 80%), Bangladesh (79%), Turkmenistan (77%), Afghanistan (77%) and Syria (72%), compared with a median of 27.5%. The median is across countries (each country counts equally, whether large or small), and the set of countries reporting can change by year, so this is not a world total.

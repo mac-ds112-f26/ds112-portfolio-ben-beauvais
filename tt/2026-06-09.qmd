@@ -1,0 +1,56 @@
+---
+title: "TidyTuesday 2026-06-09: Films Based on Video Games"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+films <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-06-09/game_films.csv")
+```
+
+## Data and question
+
+A list of 439 films based on video games, scraped from [Wikipedia](https://en.wikipedia.org/wiki/List_of_films_based_on_video_games), in five categories (theatrical releases, documentaries, direct-to-video, short films and TV films). I look at theatrical releases. Have movie adaptations of video games gotten better reviewed over time, and which ones made the most money?
+
+I keep theatrical releases that have a Rotten Tomatoes score and came out by 2025, and group them into 5-year periods.
+
+```{r}
+rated <- films |>
+  filter(category == "Theatrical releases", !is.na(rotten_tomatoes)) |>
+  mutate(year = year(release_date)) |>
+  filter(year <= 2025) |>
+  mutate(period = 5 * (year %/% 5))
+
+nrow(rated)
+```
+
+## Rotten Tomatoes scores over time
+
+```{r}
+#| fig-cap: "Boxplots of Rotten Tomatoes scores for game-based theatrical films in each 5-year period."
+#| fig-alt: "Boxplots by 5-year period. Median scores are around 16 to 20 percent from 1990 to 2009, rise to about 32 percent for 2010 to 2014 and 40 percent for 2015 to 2019, and reach about 57 percent for 2020 to 2024."
+ggplot(rated, aes(x = factor(period), y = rotten_tomatoes)) +
+  geom_boxplot() +
+  labs(x = "Period starting in", y = "Rotten Tomatoes score",
+       title = "Game adaptations are reviewed better than before")
+```
+
+## Biggest box office hits
+
+Box office is in dollars for some films and yen for others, so I only compare films in dollars.
+
+```{r}
+#| fig-cap: "Bar chart of the worldwide box office, in millions of dollars, for the five highest-grossing game films."
+#| fig-alt: "Horizontal bar chart. The Super Mario Bros. Movie is highest at about 1,361 million dollars, then A Minecraft Movie at about 958 million, The Super Mario Galaxy Movie at about 832 million, Sonic the Hedgehog 3 at about 490 million, and Warcraft at about 439 million."
+films |>
+  filter(category == "Theatrical releases", worldwide_box_office_currency == "$") |>
+  slice_max(worldwide_box_office, n = 5) |>
+  ggplot(aes(x = worldwide_box_office / 1e6, y = fct_reorder(title, worldwide_box_office))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Worldwide box office (millions of dollars)", y = NULL,
+       title = "Highest-grossing video game films")
+```
+
+## What I found
+
+Only 69 theatrical films from 1990 to 2025 have a Rotten Tomatoes score, so the groups are small (3 to 14 films per period). Median scores were about 16 to 20 out of 100 from 1990 to 2009, then about 32 for 2010 to 2014, 40 for 2015 to 2019 and 57 for 2020 to 2024, so reviews have clearly improved. The top box office hits are The Super Mario Bros. Movie (about $1.36 billion), A Minecraft Movie ($958 million), The Super Mario Galaxy Movie ($832 million), Sonic the Hedgehog 3 ($490 million) and Warcraft ($439 million). Critic scores and box office aren't tightly linked: Warcraft (29%) and Minecraft (47%) are among the biggest hits with low scores. Most films are missing a score or box office number, and these are data from a Wikipedia list, so it is not complete.

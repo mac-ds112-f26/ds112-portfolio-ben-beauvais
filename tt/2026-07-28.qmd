@@ -1,0 +1,52 @@
+---
+title: "TidyTuesday 2026-07-28: Ecotourism in Australia"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-07-28/"
+tourism <- read_csv(paste0(base_url, "tourism.csv"))
+occurrences <- read_csv(paste0(base_url, "occurrences.csv"))
+```
+
+## Data and question
+
+Data from the [{ecotourism}](https://github.com/vahdatjavad/ecotourism/) R package for Australia: quarterly overnight trips (in thousands) by purpose and region, and sightings of four nature attractions (orchids, Gouldian finches, manta rays and glowworms). How have trips changed (including the 2020 pandemic year), and when are the animals and plants seen?
+
+## Trips by year and purpose
+
+```{r}
+#| fig-cap: "Line chart of total overnight trips (thousands) in Australia by year for holiday and business purposes, 2014 to 2022."
+#| fig-alt: "Two lines. Holiday trips rise from about 44 thousand in 2014 to a peak of about 58 thousand in 2019, fall to about 36 thousand in 2020, and rebound to about 60 thousand in 2022. Business trips rise from 19 thousand to 30 thousand in 2019, fall to about 17 thousand in 2020 and 2021 and recover to about 24 thousand in 2022."
+tourism |>
+  group_by(year, purpose) |>
+  summarize(trips = sum(trips), .groups = "drop") |>
+  ggplot(aes(x = year, y = trips, color = purpose)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Year", y = "Overnight trips (thousands, all regions in data)", color = "Purpose",
+       title = "Overnight trips dropped in 2020")
+```
+
+## When are things seen?
+
+```{r}
+#| fig-cap: "Line chart of the share of each species' sightings that occur in each month of the year."
+#| fig-alt: "Four lines by month. Orchid sightings are heavily concentrated in September, with about 43 percent of all orchid records. Manta ray sightings peak in June and July, and Gouldian finch sightings are spread over the middle of the year, peaking in July."
+occurrences |>
+  drop_na(month) |>
+  count(organism_name, month) |>
+  group_by(organism_name) |>
+  mutate(share = n / sum(n)) |>
+  ggplot(aes(x = month, y = share, color = organism_name)) +
+  geom_line() +
+  scale_x_continuous(breaks = 1:12) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Month", y = "Share of the species' sightings", color = NULL,
+       title = "The seasons of Australian nature sightings")
+```
+
+## What I found
+
+Holiday trips are about twice as common as business trips (about 439 million vs 196 million summed over the years and regions, in thousands of trips). Both fell sharply in 2020: holiday trips dropped from about 58.1 million in 2019 to 36.1 million, business trips from 30.1 million to 16.8 million, and holiday trips were back to about 60 million by 2022 while business trips were still lower (23.8 million). Of the 40,051 sightings, 35,052 are orchids, which are overwhelmingly seen in September (about 43%; spring in Australia). Manta rays are most often seen in June and July (about 53% of their sightings) and Gouldian finches peak around July. Sightings depend on when people go out and report, not only on when the species is present, and the tourism region list is not a full count of Australian tourism.

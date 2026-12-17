@@ -1,0 +1,51 @@
+---
+title: "TidyTuesday 2026-01-27: Brazilian Companies"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+companies <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-01-27/companies.csv")
+```
+
+## Data and question
+
+A sample of 141,332 Brazilian companies from the government's open CNPJ data (December 2025). Variables include legal nature, company size and registered capital (`capital_stock`, in reais). How does registered capital differ by company size, and what kinds of companies are in the data?
+
+## Company size and capital
+
+`capital_stock` is very skewed (the largest value is 999,999,999,999, probably a placeholder), so I use the median and a log scale.
+
+```{r}
+companies |>
+  group_by(company_size) |>
+  summarize(companies = n(), median_capital = median(capital_stock))
+```
+
+```{r}
+#| fig-cap: "Boxplots of registered capital (log scale) for micro, small and other companies."
+#| fig-alt: "Three boxplots on a log scale. Micro and small enterprises have similar capital with medians of 300,000 and 350,000 reais, while the other group has a higher median of about 1 million reais."
+ggplot(companies, aes(x = company_size, y = capital_stock)) +
+  geom_boxplot() +
+  scale_y_log10(labels = scales::label_comma()) +
+  labs(x = "Company size", y = "Registered capital (reais, log scale)",
+       title = "Registered capital by company size")
+```
+
+## Legal nature
+
+```{r}
+#| fig-cap: "Bar chart of the five most common legal natures of companies."
+#| fig-alt: "Horizontal bar chart in which limited liability companies are far more common than sole proprietorships, privately held corporations, silent partnerships and simple limited partnerships."
+companies |>
+  count(legal_nature, sort = TRUE) |>
+  slice_head(n = 5) |>
+  ggplot(aes(x = n, y = fct_reorder(legal_nature, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Number of companies", y = NULL,
+       title = "Most companies are limited liability companies")
+```
+
+## What I found
+
+Micro-enterprises are the most common size (66,202), followed by "other" (42,520) and small enterprises (32,610). The median registered capital is 300,000 reais for micro, 350,000 for small and about 1.04 million for "other", so the micro and small groups look alike in capital, even though "small" is a bigger size class. Limited liability companies are 119,288 of the 141,332 companies (about 84%), and sole proprietorships are next with 15,209. This is a sample of companies, so these shares describe the data and not all of Brazil.

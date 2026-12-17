@@ -1,0 +1,43 @@
+---
+title: "TidyTuesday 2026-10-06: Avocado Oil Authenticity"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-10-06/"
+bottles <- read_csv(paste0(base_url, "avocado_oil_bottles.csv"))
+foods <- read_csv(paste0(base_url, "avocado_oil_processed_foods.csv"))
+```
+
+## Data and question
+
+Two UC Davis studies. `bottles` has 22 bottled avocado oils tested in 2020, and `foods` has 74 processed food samples (chips, mayonnaise and salad dressing) from 37 products that say they are made with avocado oil or, as a comparison, olive oil. How often do products fail authenticity tests, and is price related to purity?
+
+## Processed foods: pass rate by oil and category
+
+```{r}
+#| fig-cap: "Bar chart of the percent of processed food samples that were authentic, by declared oil and food category."
+#| fig-alt: "Grouped bars. For avocado oil, 7 percent of chips, 29 percent of mayonnaise and 0 percent of salad dressing samples were authentic. For olive oil, 90 percent of chips and 100 percent of mayonnaise and dressings were authentic."
+foods |>
+  group_by(oil_type, category) |>
+  summarize(samples = n(), pct_authentic = mean(authentic) * 100, .groups = "drop") |>
+  ggplot(aes(x = category, y = pct_authentic, fill = oil_type)) +
+  geom_col(position = "dodge") +
+  labs(x = NULL, y = "Samples that were authentic (%)", fill = "Declared oil",
+       title = "Avocado oil foods mostly fail authenticity tests")
+```
+
+## Bottled oils: price and purity
+
+```{r}
+#| fig-cap: "Dotplot of cost per fluid ounce for 22 bottled avocado oils by purity result."
+#| fig-alt: "Points by purity result. Pure bottles range from about 0.25 to 2.35 dollars per ounce, with a median of 0.76. Adulterated bottles cost 0.34 to 0.65 and suspected bottles 0.47 to 0.79."
+ggplot(bottles, aes(x = cost_per_fl_oz, y = purity_result)) +
+  geom_jitter(height = 0.1, width = 0) +
+  labs(x = "Cost per fluid ounce ($)", y = NULL, title = "Cost and purity of bottled avocado oil")
+```
+
+## What I found
+
+In the processed foods, 6 of 54 avocado-oil samples (11%) were authentic, which means 89% failed, compared with 19 of 20 olive-oil samples (95%) that passed. By category, none of the 12 avocado-oil salad dressings passed, 2 of 28 chips (7%) did and 4 of 14 mayonnaise samples (29%) did, so mayo did best among the avocado products but was still mostly failing. In the 22 bottled avocado oils, 16 were pure, 3 were adulterated with soybean oil and 3 were suspected of containing sunflower or safflower oil, so 27% had a problem. That's less than the 82% in the intro of the dataset, so the bottle file can't be all of the 2020 study, and with only 22 bottles I wouldn't treat 27% as a rate for the market. Two of the 7 extra-virgin bottles were adulterated. Price is only a rough signal: the pure bottles have a median of about 0.76 dollars per fluid ounce vs about 0.49 for the adulterated ones, but the pure bottles range from 0.25 to 2.35. The 74 food samples come from only 37 products, so samples from the same product are not independent and a few products can drive the percentages.

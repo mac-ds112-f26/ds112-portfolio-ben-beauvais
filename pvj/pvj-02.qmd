@@ -1,0 +1,132 @@
+---
+title: "pvj-02"
+author: "BenBeauvais"
+---
+title: "Personal Viz Journey 2: My Sleep (edited version)"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+```
+
+## My data
+
+These are 17 nights of sleep that my WHOOP band recorded between Oct 10 and Nov 4, 2026.
+Nights with no recording and one short daytime nap are left out.
+
+- `bedtime`: when I got in bed, in 24-hour decimal time (24.5 = 12:30am)
+- `hours`: hours actually asleep
+- `rhr`: my resting heart rate the next morning (bpm)
+
+```{r}
+my_data <- tribble(
+  ~date,        ~bedtime, ~hours, ~rhr,
+  "2026-10-10", 23.58,    9.18,   46,
+  "2026-10-11", 24.73,    6.86,   46,
+  "2026-10-12", 23.82,    8.49,   47,
+  "2026-10-13", 24.17,    5.67,   51,
+  "2026-10-14", 23.38,    6.38,   51,
+  "2026-10-15", 22.85,    6.34,   50,
+  "2026-10-16", 24.60,    7.16,   52,
+  "2026-10-18", 23.43,    7.73,   50,
+  "2026-10-19", 23.20,    8.35,   53,
+  "2026-10-20", 23.55,    8.10,   53,
+  "2026-10-21", 23.62,    8.33,   47,
+  "2026-10-22", 24.18,    7.64,   51,
+  "2026-10-23", 23.33,    7.74,   50,
+  "2026-10-24", 24.82,    6.95,   55,
+  "2026-11-02", 25.77,    7.62,   49,
+  "2026-11-03", 25.03,    7.69,   44,
+  "2026-11-04", 24.88,    8.23,   45
+) |>
+  mutate(
+    date = as_date(date),
+    night_type = if_else(wday(date) %in% c(6, 7), "Fri/Sat night", "Other night")
+  )
+
+head(my_data)
+```
+
+## What I changed from version 1
+
+- Dot size was hard to compare, so resting heart rate is now **color** (darker = lower heart rate) and dot **shape** shows Fri/Sat vs other nights.
+- Added a dashed line at 8 hours so it is easy to see which nights hit that mark.
+- The x-axis now starts at 10:30pm so no dots sit on the edge, and the caption says there are only 17 nights and that Oct 26 - Nov 1 is missing.
+
+## Visualization
+
+```{r}
+#| fig-cap: "Bedtime, hours of sleep, and next-morning resting heart rate for 17 nights in Oct-Nov 2026."
+#| fig-alt: "Scatterplot of 17 nights. The x-axis is bedtime from about 10:45pm to 1:45am and the y-axis is hours asleep, from about 5.5 to 9.5 hours. A dashed horizontal line marks 8 hours. Each dot is a night. Dot shape shows whether it was a Friday or Saturday night (triangle) or another night (circle). Dot color shows next-morning resting heart rate from 44 to 55 beats per minute, with darker dots meaning lower heart rate. Bedtime has almost no relationship with hours asleep. The darkest dots (lowest heart rate) are mostly at 7.6 hours or more, but a few high-sleep nights have a higher heart rate."
+ggplot(my_data, aes(x = bedtime, y = hours, color = rhr, shape = night_type)) +
+  geom_hline(yintercept = 8, linetype = "dashed", color = "gray50") +
+  annotate("text", x = 22.55, y = 8.15, label = "8 hours", hjust = 0, color = "gray30", size = 3.5) +
+  geom_point(size = 4, alpha = 0.9) +
+  scale_color_viridis_c(end = 0.85) +
+  scale_shape_manual(values = c("Other night" = 16, "Fri/Sat night" = 17)) +
+  scale_x_continuous(
+    limits = c(22.5, 26),
+    breaks = c(23, 24, 25, 26),
+    labels = c("11pm", "12am", "1am", "2am")
+  ) +
+  labs(
+    title = "Going to bed later didn't mean sleeping less",
+    x = "Bedtime",
+    y = "Hours asleep",
+    color = "Next-morning resting\nheart rate (bpm)",
+    shape = "Night type",
+    caption = "Source: my own WHOOP sleep data, 17 nights between Oct 10 and Nov 4, 2026 (no data Oct 26 - Nov 1)"
+  ) +
+  theme_minimal()
+```
+
+## What I notice
+
+- Bedtime and hours asleep are almost unrelated (correlation about -0.07). My later bedtimes in early November came with 7.6 to 8.2 hours of sleep, because I also woke up later.
+- Fri/Sat nights (average 7.8 hours) were not much different from other nights (average 7.5 hours), and my bedtimes were about the same on both.
+- My resting heart rate was lowest after my longest recent nights: 44 and 45 bpm after the 7.7 and 8.2 hour nights in November, versus 51 bpm after the 5.7 hour night. But two 8+ hour nights in October were followed by 53 bpm, so it is only a loose pattern (correlation about -0.35) in 17 nights.
+
+
+```{r}
+#| fig-cap: "Bedtime, hours of sleep, next-morning resting heart rate and night type for 17 nights in Oct-Nov 2026."
+#| fig-alt: "Scatterplot of 17 nights. The x-axis is bedtime from about 10:45pm to 1:45am and the y-axis is hours asleep, from about 5.5 to 9.5 hours. Each point is a night. Color shows next-morning resting heart rate in three groups (44-47, 48-51 and 52-55 beats per minute). Shape shows whether it was a Friday or Saturday night (triangle) or another night (circle). A dashed line marks 8 hours. Bedtime has almost no relationship with hours asleep."
+my_data <- my_data |>
+  mutate(rhr_group = cut(rhr, breaks = c(43, 47, 51, 55),
+                         labels = c("44-47", "48-51", "52-55")))
+
+ggplot(my_data, aes(x = bedtime, y = hours, color = rhr_group, shape = night_type)) +
+  geom_hline(yintercept = 8, linetype = "dashed", color = "gray50") +
+  annotate("text", x = 22.55, y = 8.15, label = "8 hours",
+           hjust = 0, color = "gray30", size = 3.5) +
+  geom_point(size = 4, alpha = 0.9) +
+  scale_color_viridis_d(end = 0.85) +
+  scale_shape_manual(values = c("Other night" = 16, "Fri/Sat night" = 17)) +
+  scale_x_continuous(
+    limits = c(22.5, 26),
+    breaks = c(23, 24, 25, 26),
+    labels = c("11pm", "12am", "1am", "2am")
+  ) +
+  labs(
+title = "Relationship between bedtime and hours asleep,\ntaking into consideration resting heart rate\nand night type",    subtitle = paste0(
+      "Going to bed later didn't mean sleeping less.\n",
+      "Nov 2: in bed at 1:46am, still slept 7.6 hours.\n",
+      "Oct 13: in bed at 12:10am, slept only 5.7."
+    ),
+    x = "Bedtime",
+    y = "Hours asleep",
+    color = "Next-morning resting\nheart rate (bpm)",
+    shape = "Night type",
+    caption = paste0(
+      "Source: my own WHOOP sleep data, 17 nights between Oct 10 and Nov 4, 2026 (no data Oct 26 - Nov 1).\n",
+      "Dashed line marks 8 hours of sleep.\n",
+      "Plot created by Ben Beauvais on Nov 22, 2026."
+    )
+  ) +
+  theme_minimal() +
+  theme(plot.subtitle = element_text(size = 10),
+        plot.caption = element_text(hjust = 0))
+```

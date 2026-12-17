@@ -1,0 +1,50 @@
+---
+title: "TidyTuesday 2026-12-01: Documented Catholic Miracles"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+miracles <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-12-01/catholic_miracles.csv")
+```
+
+## Data and question
+
+1,990 documented events in six categories (Marian apparitions, miraculous images, Eucharistic miracles, incorrupt bodies, Lourdes healings and stigmata), scraped from three websites. What is the Church's approval rate, and how does it vary by category?
+
+`approval_status` is messy free text, with many different spellings and notes (even typos like "No deciion") and some descriptions of a decision (for example "Officially recognized by the bishop of Leiria"). I group it by how it starts and keep the leftover text as "Other". Miraculous images and stigmata have no status at all (all missing).
+
+```{r}
+miracles <- miracles |>
+  mutate(status = case_when(
+    is.na(approval_status) ~ "Missing",
+    str_starts(str_to_lower(approval_status), "approved") ~ "Approved",
+    str_starts(str_to_lower(approval_status), "negative|established as not|not established") ~ "Negative",
+    str_starts(str_to_lower(approval_status), "no |not investigated|under investigation") ~ "No decision",
+    TRUE ~ "Other"
+  ))
+
+miracles |>
+  count(category, status) |>
+  pivot_wider(names_from = status, values_from = n, values_fill = 0)
+```
+
+## Marian apparitions: before and after 1900
+
+```{r}
+#| fig-cap: "Stacked bar chart of the approval status of Marian apparitions that occurred before 1900 and from 1900 on."
+#| fig-alt: "Two stacked bars. Before 1900, about 74 percent of 924 Marian apparitions are approved, with the rest no decision, negative or other. From 1900 on, only 2 of 555 are approved and most (463) have no decision, with 81 negative."
+miracles |>
+  filter(category == "Marian Apparition") |>
+  mutate(period = if_else(year >= 1900, "1900 and later", "Before 1900")) |>
+  count(period, status) |>
+  ggplot(aes(x = period, y = n, fill = status)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = NULL, y = "Share of apparitions", fill = "Status",
+       title = "Approval of Marian apparitions")
+```
+
+## What I found
+
+Of the 1,990 events, 1,479 are Marian apparitions, 167 miraculous images, 147 Eucharistic miracles, 91 incorrupt bodies, 56 Lourdes healings and 50 stigmata. The Eucharistic miracles, incorrupt bodies and Lourdes healings are all listed as approved. I assume that's because those entries come from sources (the Eucharistic exhibition, Lourdes) that only list recognized cases, not because the Church approves every claim, but I haven't checked that. The status varies only among Marian apparitions: 688 are approved, 142 negative, 618 no decision and 31 other. Since 1900 the picture changes completely: of the 555 Marian apparitions from 1900 on, only 2 are approved, 81 are negative and 463 have no decision. That is a very different number from the 808 claims since 1900 in the dataset description, which I can't match with this file, so I'd check that against how the description counts. Most older apparitions (before 1900) are approved, which probably includes traditional approvals made long after the event. Italy (476), France (280), the US (128), Spain (113) and Germany (110) have the most events, and 191 events have no country. Since the data is scraped from a few sites, it shows what those sites cover, not all miracle claims.

@@ -1,0 +1,52 @@
+---
+title: "TidyTuesday 2026-09-08: The Cappuccino Index"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-09-08/"
+cafe <- read_csv(paste0(base_url, "cafe.csv"))
+index <- read_csv(paste0(base_url, "cappuccino_index.csv"))
+```
+
+## Data and question
+
+James Hoffmann's "cappuccino index": how many minutes does a barista in each country have to work to afford a small cappuccino at their own cafe? `cappuccino_index.csv` has one row per country (87 countries) and `cafe.csv` has the 2,594 cafe prices behind it.
+
+The week's notes warn that New Zealand and South Africa have a non-breaking space (U+00A0) in the country name, so I replace it with a regular space.
+
+```{r}
+index <- index |>
+  mutate(country = str_replace_all(country, " ", " "))
+cafe <- cafe |>
+  mutate(country = str_replace_all(country, " ", " "))
+```
+
+Many countries have only a few cafes, so I check the sample sizes before ranking anything.
+
+```{r}
+index |>
+  summarize(countries = n(), fewer_than_10_cafes = sum(n < 10), single_cafe = sum(n == 1))
+```
+
+## Which countries are cheapest and most expensive (in work time)?
+
+I only rank countries with at least 10 cafes.
+
+```{r}
+#| fig-cap: "Bar chart of the minutes of work needed to buy a cappuccino for the five lowest and five highest countries with at least 10 cafes."
+#| fig-alt: "Horizontal bars. Australia is lowest at about 10 minutes, then Italy, New Zealand, Switzerland and the Netherlands at 12 to 15 minutes. At the top are Malaysia at about 67 minutes, Turkey 73, Mexico 75, the Philippines 111 and India 172."
+reliable <- index |>
+  filter(n >= 10)
+
+bind_rows(slice_min(reliable, index, n = 5), slice_max(reliable, index, n = 5)) |>
+  ggplot(aes(x = index, y = fct_reorder(country, index))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Minutes of work for one small cappuccino", y = NULL,
+       title = "The cappuccino index (countries with 10+ cafes)")
+```
+
+## What I found
+
+The sample sizes matter a lot: 51 of the 87 countries have fewer than 10 cafes, and some have just one (Qatar's index of about 187 minutes and Djibouti's 173 each rest on a single cafe, so I leave them out). Among the 36 countries with at least 10 cafes, Australia is the fastest at about 10 minutes of work (171 cafes), followed by Italy (11.9), New Zealand (12.7), Switzerland (14.4) and the Netherlands (14.9). The slowest are India (172 minutes), the Philippines (111), Mexico (75), Turkey (73) and Malaysia (67). The USA (17.9 minutes, 600 cafes), the UK (17.5, 595) and Canada (16.2, 130) are close together. Cafes in this data were collected, not sampled randomly, and tips are not included, so the ranking should be read as rough. Countries like India and the Philippines have low wages relative to a cafe cappuccino, which is the reason the index is so high, but I can't tell from this data whether the cafes sampled were tourist-oriented chains.

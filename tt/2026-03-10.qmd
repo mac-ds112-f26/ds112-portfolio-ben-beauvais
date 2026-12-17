@@ -1,0 +1,47 @@
+---
+title: "TidyTuesday 2026-03-10: How Likely is 'Likely'?"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-03-10/"
+judgements <- read_csv(paste0(base_url, "absolute_judgements.csv"))
+```
+
+## Data and question
+
+The [CAPphrase](https://adamkucharski.github.io/CAPphrase/) survey (Adam Kucharski, 2026) asked 5,174 respondents to give a probability (0 to 100) for each of 19 phrases like "Likely" or "Remote Chance". Do people agree on what probability words mean?
+
+## Typical probability for each phrase
+
+```{r}
+#| fig-cap: "Dot plot of the median probability people assign to each of 19 probability phrases, with the interquartile range as a line."
+#| fig-alt: "Horizontal dot plot sorted from Almost No Chance with a median of 2 percent to Will Happen with 100 percent. Phrases in the middle, such as Realistic Possibility, Could Happen and Might Happen have much longer interquartile range lines than phrases at the extremes."
+judgements |>
+  group_by(term) |>
+  summarize(median = median(probability),
+            q1 = quantile(probability, 0.25),
+            q3 = quantile(probability, 0.75)) |>
+  ggplot(aes(x = median, y = fct_reorder(term, median))) +
+  geom_linerange(aes(xmin = q1, xmax = q3)) +
+  geom_point(size = 2, color = "#1482FA") +
+  labs(x = "Probability (%): median and middle 50% of answers", y = NULL,
+       title = "What probability do words mean?")
+```
+
+## Which phrases do people disagree on?
+
+```{r}
+disagreement <- judgements |>
+  group_by(term) |>
+  summarize(iqr = IQR(probability)) |>
+  arrange(desc(iqr))
+
+disagreement |>
+  head(5)
+```
+
+## What I found
+
+The median answers line up with the order you'd expect: "Almost No Chance" is 2%, "Remote Chance" 5%, "Unlikely" 20%, "About Even" 50%, "Likely" and "Probable" 75%, "Highly Likely" 90% and "Will Happen" 100%. People agree most on the extremes. The phrases people disagree about the most are the vague middle ones: "Realistic Possibility" has an interquartile range of 35 percentage points, and "Could Happen" and "Might Happen" have 25 each. Also, "Could Happen", "Might Happen" and "May Happen" all have a median of 40%, so they are treated as roughly interchangeable. This is a survey of people who chose to take it, so it describes these respondents.

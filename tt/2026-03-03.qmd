@@ -1,0 +1,55 @@
+---
+title: "TidyTuesday 2026-03-03: Golem Grad Tortoises"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-03-03/"
+condition <- read_csv(paste0(base_url, "tortoise_body_condition_cleaned.csv"))
+clutch <- read_csv(paste0(base_url, "clutch_size_cleaned.csv"))
+```
+
+## Data and question
+
+Data from a study of a dense tortoise population on Golem Grad island ([paper](https://onlinelibrary.wiley.com/doi/10.1111/ele.70296)), with 10,174 body measurements of 2,139 individuals from 2008 to 2023 and a smaller table of 53 clutches. The study is about a male-biased sex ratio. How lopsided is the sex ratio in the data, and how does body condition differ between the sexes?
+
+## Sex ratio of measurements
+
+```{r}
+#| fig-cap: "Column chart of the number of measurements of female and male tortoises each year."
+#| fig-alt: "Stacked columns by year of measurements, with males making up most of each bar. Totals peak in 2011 and 2016 to 2017."
+condition |>
+  count(year, sex) |>
+  ggplot(aes(x = year, y = n, fill = sex)) +
+  geom_col() +
+  labs(x = "Year", y = "Number of measurements", fill = "Sex",
+       title = "Far more male than female measurements")
+```
+
+## Body condition by sex
+
+```{r}
+#| fig-cap: "Boxplots of body condition index for female and male tortoises."
+#| fig-alt: "Two boxplots of body condition index. The female boxplot sits higher than the male one, with a mean of about 7.5 for females and about 6.1 for males."
+ggplot(condition, aes(x = sex, y = body_condition_index)) +
+  geom_boxplot() +
+  labs(x = "Sex", y = "Body condition index",
+       title = "Females have a higher body condition index")
+```
+
+## Clutch size
+
+```{r}
+#| fig-cap: "Scatterplot of clutch size (eggs) against the mother's body mass in grams."
+#| fig-alt: "Scatterplot with a clear upward trend: heavier females lay more eggs, from 1 egg to 11 eggs per clutch."
+ggplot(clutch, aes(x = body_mass_grams, y = eggs)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Body mass (g)", y = "Eggs in clutch",
+       title = "Bigger females lay bigger clutches")
+```
+
+## What I found
+
+Males dominate the measurements: 8,739 rows are male and 1,435 are female (about 86% male). The mean body condition index is higher for females (about 7.5) than males (about 6.1). Among the 53 clutches, the number of eggs is strongly related to body mass (correlation about 0.90), and clutches range from 1 to 11 eggs with a mean of about 4.8. These are measurements, not individuals, and the same animals are measured repeatedly, so the percentages describe the data and are not a population sex ratio, and I did not model the repeated measures.

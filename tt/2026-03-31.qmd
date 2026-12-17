@@ -1,0 +1,43 @@
+---
+title: "TidyTuesday 2026-03-31: Coastal Ocean Temperature by Depth"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+temp <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-03-31/ocean_temperature.csv")
+```
+
+## Data and question
+
+Daily average ocean temperatures recorded by sensors at several depths off Lunenburg County, Nova Scotia, from February 2018 to December 2025 ([Nova Scotia open data](https://data.novascotia.ca/Nature-and-Environment/Lunenburg-County-Water-Quality-Data/eda5-aubu/about_data)). How does temperature change through the year, and how does that depend on depth?
+
+```{r}
+temp <- temp |>
+  mutate(month = month(date, label = TRUE),
+         depth = factor(sensor_depth_at_low_tide_m))
+
+temp |>
+  group_by(depth) |>
+  summarize(mean = mean(mean_temperature_degree_c),
+            min = min(mean_temperature_degree_c),
+            max = max(mean_temperature_degree_c))
+```
+
+## Seasonal cycle by depth
+
+```{r}
+#| fig-cap: "Line chart of the average temperature in each month for each sensor depth from 2 to 40 metres."
+#| fig-alt: "Seven lines for depths 2 to 40 metres. The shallow sensors warm much more in summer, with the 2 metre line peaking near 18 degrees in September while the 40 metre line peaks near 7 degrees, and in winter the lines are close together or reversed."
+temp |>
+  group_by(month, depth) |>
+  summarize(temperature = mean(mean_temperature_degree_c), .groups = "drop") |>
+  ggplot(aes(x = month, y = temperature, color = depth, group = depth)) +
+  geom_line() +
+  labs(x = "Month", y = "Average temperature (degrees C)", color = "Depth (m)",
+       title = "Shallow water warms much more in summer")
+```
+
+## What I found
+
+Shallow water is warmer on average (mean daily temperature of 8.8 degrees C at 2 m vs 4.8 degrees C at 40 m) and has a far bigger seasonal swing. In September the 2 m sensors average about 17.7 degrees C, while the 40 m sensors average only about 6.9. In winter this reverses: in January the 30 m sensors (about 4.6 degrees) are warmer than the 2 m sensors (about 3.7). The averages across months combine different years and deployments, so I'm showing the typical seasonal pattern and not comparing individual years.

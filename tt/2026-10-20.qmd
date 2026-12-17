@@ -1,0 +1,45 @@
+---
+title: "TidyTuesday 2026-10-20: College Majors, AI Exposure and Salary"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+majors <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-10-20/ai_salary_majors.csv")
+```
+
+## Data and question
+
+285 college majors with the median starting salary one year after graduation (College Scorecard) and an AI exposure score (the AIOE index, standardized so 0 is an average occupation and positive means more exposed). Are majors that are safer from AI paid more?
+
+```{r}
+majors |>
+  summarize(correlation = cor(ai_exposure, median_starting_salary),
+            rank_correlation = cor(ai_exposure, median_starting_salary, method = "spearman"),
+            median_salary = median(median_starting_salary))
+```
+
+## Exposure vs starting salary
+
+```{r}
+#| fig-cap: "Scatterplot of starting salary against AI exposure for 285 majors, with a smooth trend line."
+#| fig-alt: "A cloud of points with no clear pattern: majors across the whole range of AI exposure have salaries from about 10 thousand to 107 thousand dollars, and the smooth line is nearly flat."
+ggplot(majors, aes(x = ai_exposure, y = median_starting_salary)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(se = FALSE) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(x = "AI exposure (standardized, higher = more exposed)", y = "Median starting salary",
+       title = "AI exposure and starting salary barely relate")
+```
+
+## Language vs image exposure
+
+```{r}
+majors |>
+  summarize(language = cor(ai_exposure_language, median_starting_salary),
+            image = cor(ai_exposure_image, median_starting_salary))
+```
+
+## What I found
+
+There is essentially no relationship between a major's AI exposure and its starting pay: the correlation is about 0.005 and the rank correlation is about -0.02. The median starting salary is about $41,000, and the top majors include Health Professions Education, Ethics, and Humanities ($106,754), Nuclear Engineering Technology ($101,386, exposure 0.18) and Naval Architecture and Marine Engineering ($92,559). The lowest-exposure majors include Building/Construction Finishing (-1.20, $72,864 salary), Dance (-1.16, $21,878), Woodworking (-1.10, $19,151) and Heavy/Industrial Equipment Maintenance (-1.09, $65,331), so low exposure covers both high- and low-pay majors. Registered Nursing is at the 20th percentile of exposure with a $75,093 salary. 69 of the 285 majors are both below the median exposure and above the median salary. Splitting exposure by task type, language exposure has a slightly negative correlation with salary (-0.16) and image exposure a positive one (0.33), so the picture does change a bit: majors whose work depends on image-related abilities tend to pay more. Some caveats: the salary is the median one year after graduation; a few values look implausibly low (practical nursing programs at $10,084), probably because of how earnings were reported (part-time or partial-year); and the exposure score is an occupation-based measure attached to each major, which measures overlap with AI abilities, not whether jobs will disappear.

@@ -9,3 +9,72 @@ title: "Pre-Class Learning Summaries"
 ## Quarto
 
 ![from qmd4sci.njtierney.com](0810-quarto.jpeg)
+
+## Intro to Data Science
+
+![Mind map for the Intro to Data Science pre-class learning](0909-Intro.png.jpeg)
+
+## RStudio
+
+![Mind map for the RStudio pre-class learning](0914-rstudio.png.jpeg)
+
+## Univariate Viz
+
+![Mind map for the Univariate Viz pre-class learning](0916-univariate.png.jpeg)
+
+## Bivariate Viz
+
+![Mind map for the Bivariate Viz pre-class learning](0921-bivariate.png.jpeg)
+
+## Multivariate Viz
+
+![Mind map for the Multivariate Viz pre-class learning](0928-multivariate.png.jpeg)
+
+## Spatial Viz
+
+![Mind map for the Spatial Viz pre-class learning](Spacial%20Viz.jpeg)
+
+## Effective Viz
+
+![Mind map for the Effective Viz pre-class learning](1007-effective-viz.png)
+
+## Wrangle
+
+![Mind map for the Wrangle pre-class learning](1009-wrangle.png)
+
+## Dates
+
+![Mind map for the Dates pre-class learning](1014-dates.png)
+
+## Reshape
+
+![Mind map for the Reshape pre-class learning](1021-reshape.png)
+
+## Join
+
+![Mind map for the Join pre-class learning](1026-join.png)
+
+## Factors
+
+![Mind map for the Factors pre-class learning](1030-factors.png)
+
+## Strings
+
+![Mind map for the Strings pre-class learning](1104-strings.png)
+
+## Data Import
+
+![Mind map for the Data Import pre-class learning](1109-data-import.png)
+
+## EDA
+
+![Mind map for the EDA pre-class learning](1111-eda.png)
+
+## Crafting Sentences
+
+![Mind map for the Crafting Sentences pre-class learning](1116-craft-sentences.png)
+
+## Communication
+
+![Mind map for the Communication pre-class learning](1118-communication.png)
+

@@ -1,0 +1,43 @@
+---
+title: "TidyTuesday 2026-09-15: Dead Sea Scrolls Manuscripts"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+scrolls <- read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-09-15/dead_sea_scrolls.csv")
+```
+
+## Data and question
+
+809 manuscripts from the Leon Levy Dead Sea Scrolls Digital Library (Qumran caves plus Masada, Nahal Hever and Wadi Murabba'at). Which biblical books were copied most, and which languages, materials and caves dominate the collection?
+
+```{r}
+scrolls |>
+  count(content_category, sort = TRUE)
+```
+
+## Which biblical books were copied most?
+
+```{r}
+#| fig-cap: "Bar chart of the number of manuscripts for each of the eight most-copied books among manuscripts categorized as Biblical."
+#| fig-alt: "Horizontal bars. Psalms has the most with 34 manuscripts, followed by Deuteronomy with 30, Genesis 24, Exodus 20, Isaiah 18, then Leviticus 16, Daniel 11 and Ezekiel 10."
+scrolls |>
+  filter(content_category == "Biblical") |>
+  count(biblical_book) |>
+  slice_max(n, n = 8, with_ties = FALSE) |>
+  ggplot(aes(x = n, y = fct_reorder(biblical_book, n))) +
+  geom_col(fill = "#1482FA") +
+  labs(x = "Manuscripts", y = NULL, title = "Most-copied biblical books at Qumran")
+```
+
+## Language and material
+
+```{r}
+scrolls |>
+  count(language, material, sort = TRUE)
+```
+
+## What I found
+
+Of the 809 manuscripts, 230 are classified Biblical (protocanonical), 9 deuterocanonical and 460 non-canonical (the rest, 110, are unidentified). The most-copied books are Psalms (34 manuscripts), Deuteronomy (30), Genesis (24), Exodus (20) and Isaiah (18). Hebrew is the main language (631 manuscripts), then Aramaic (118) and Greek (24), and most are on parchment (702) with 104 on papyrus. Cave 4 alone has 541 manuscripts, about two thirds of the collection, and 771 of the 809 come from the Qumran site as a whole. These counts are of manuscripts or fragments catalogued, not of complete scrolls, and 38 have no cave listed, 149 have no short name and the `period` column has a duplicate spelling ("Hasmonean" and "Hasmonean (period)", one manuscript is in the second), so I treat the period counts as approximate. Counts of copies show what survived and was identified, which is not the same as what the community valued most.

@@ -1,0 +1,58 @@
+---
+title: "TidyTuesday 2026-08-18: IELTS Exam Results"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-08-18/"
+by_nationality <- read_csv(paste0(base_url, "performance_by_nationality.csv"))
+```
+
+## Data and question
+
+Average IELTS English test scores by test-taker nationality, from IELTS's [official statistics](https://ielts.org/researchers/our-research/test-statistics), for three test years. I look at the Academic test in 2024-2025 (40 nationalities). Which skills are hardest, and which nationalities score highest and lowest overall?
+
+```{r}
+academic <- by_nationality |>
+  filter(type == "Academic", year == "2024-2025")
+
+academic |>
+  group_by(part) |>
+  summarize(mean_score = mean(score))
+```
+
+## Average score by skill
+
+```{r}
+#| fig-cap: "Bar chart of the average IELTS Academic score across 40 nationalities for each skill in 2024-2025."
+#| fig-alt: "Bar chart with writing the lowest at about 6.0, speaking at about 6.35, listening at about 6.4, overall at about 6.4, and reading the highest at about 6.7."
+academic |>
+  group_by(part) |>
+  summarize(mean_score = mean(score)) |>
+  ggplot(aes(x = mean_score, y = fct_reorder(part, mean_score))) +
+  geom_col(fill = "#1482FA") +
+  coord_cartesian(xlim = c(5, 7)) +
+  labs(x = "Average score across nationalities (bar axis starts at 5)", y = NULL,
+       title = "Writing is the lowest-scoring skill")
+```
+
+## Overall scores by nationality
+
+```{r}
+#| fig-cap: "Bar chart of the overall IELTS Academic score for the five highest and five lowest scoring nationalities in 2024-2025."
+#| fig-alt: "Horizontal bar chart. Germany is highest at about 7.6, then Spain, Malaysia, Italy and Russia at 6.9 to 7.1, and the lowest are Oman at about 5.4, the United Arab Emirates at 5.5, Kuwait at 5.6 and Japan at 5.8."
+overall <- academic |>
+  filter(part == "overall")
+
+bind_rows(slice_max(overall, score, n = 5), slice_min(overall, score, n = 5)) |>
+  ggplot(aes(x = score, y = fct_reorder(nationality, score))) +
+  geom_col(fill = "#1482FA") +
+  coord_cartesian(xlim = c(5, 8)) +
+  labs(x = "Overall score (bar axis starts at 5)", y = NULL,
+       title = "Highest and lowest overall scores")
+```
+
+## What I found
+
+Across the 40 nationalities, writing is the lowest-scoring skill (average about 5.98), then speaking (6.35) and listening (6.42), and reading is the highest (6.69). Writing is the lowest of the four skills for about 78% of the nationalities. Germany has the highest overall score (7.57), followed by Spain (7.09), Malaysia (7.06), Italy (7.00) and Russia (6.86), and Oman (5.41), the United Arab Emirates (5.50) and Kuwait (5.61) are the lowest, with Japan (5.82) just above. The median nationality's overall score is 6.53. These are averages for test-takers of a given nationality, who are self-selected (people who take the test to study or work abroad) and who vary a lot in their reasons and preparation, so they are not a measure of how well a country speaks English. The bars start at 5 to make differences visible, which exaggerates their size.

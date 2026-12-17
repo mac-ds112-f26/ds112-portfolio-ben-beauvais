@@ -1,0 +1,48 @@
+---
+title: "TidyTuesday 2026-08-11: Palomar Spectroscopic Survey of Nearby Galaxies"
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+base_url <- "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2026/2026-08-11/"
+survey <- read_csv(paste0(base_url, "palomar_survey.csv"))
+```
+
+## Data and question
+
+The Palomar survey of 486 nearby galaxies (Ho, Filippenko and Sargent), with spectral line ratios and a classification of the galaxy's nuclear activity (H II region, Seyfert, LINER, "Transition", etc.). The classic way to tell these types apart is a BPT diagram, which plots [N II]/H-alpha against [O III]/H-beta. Do the types separate on that plot?
+
+The columns are named `log_nii_ha` and `log_oiii_hb`, but all values are positive (the smallest is 0.03 for `log_nii_ha`), so they behave like plain ratios and not logs of ratios, which I assume is a naming mistake in the data. I take the log10 myself.
+
+```{r}
+survey |>
+  count(activity_type)
+```
+
+## BPT diagram
+
+```{r}
+#| fig-cap: "BPT diagram: log10 of the [N II]/H-alpha ratio on the x-axis and log10 of [O III]/H-beta on the y-axis for galaxies, colored by nuclear activity type."
+#| fig-alt: "Scatterplot in which H II galaxies cluster in the lower left, Seyferts are in the upper middle and right, LINERs are on the right at middle heights, and Transition objects fall between the H II and LINER groups."
+survey |>
+  drop_na(activity_type, log_nii_ha, log_oiii_hb) |>
+  filter(activity_type != "Absorption") |>
+  ggplot(aes(x = log10(log_nii_ha), y = log10(log_oiii_hb), color = activity_type)) +
+  geom_point(alpha = 0.7) +
+  labs(x = "log10 [N II] / H-alpha", y = "log10 [O III] / H-beta", color = "Activity type",
+       title = "BPT diagram of nearby galaxies")
+```
+
+```{r}
+survey |>
+  filter(activity_type != "Absorption") |>
+  group_by(activity_type) |>
+  summarize(galaxies = n(),
+            median_x = median(log10(log_nii_ha), na.rm = TRUE),
+            median_y = median(log10(log_oiii_hb), na.rm = TRUE))
+```
+
+## What I found
+
+Of the 486 galaxies, 203 are classified H II, 94 LINER, 65 Transition and 52 Seyfert, and 71 have no activity type. Yes, the types separate: the median H II galaxy sits at about (-0.42, -0.31) on the log10 scale, which is low on both axes, while Seyferts are much higher on the vertical axis (median y about 0.75), LINERs sit to the right (x about 0.24, y about 0.24), and Transition objects are in between (about 0.07, 0.16). That matches what the BPT diagram is meant to show. Since the classification was probably made using these same line ratios, the separation partly reflects the definitions and is not an independent check, and 84 galaxies have an "uncertain" or "very uncertain" classification.
